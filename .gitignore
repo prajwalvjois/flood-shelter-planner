@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+.chart-data-*/
+.deck-build/renders*/
+.deck-build/proposal-previews/
+.deck-build/*.pptx
+.deck-build/*.ndjson

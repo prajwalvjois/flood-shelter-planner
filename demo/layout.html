@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keeping Flood Shelters Supplied</title><style>/* STYLES */</style></head>
+<body>
+<header><div class="bar"><div class="brand"><img src="/* BADGE */" alt="RV Institutions"><span>Biomimetic Engineering</span></div>
+<nav aria-label="Experiment stages"><button id="nav-plan" aria-current="step">Planning</button><button id="nav-test">Flood test</button><a href="#results">Results</a></nav></div></header>
+<main>
+<div class="intro"><div><p class="kicker">Sioux Falls &nbsp;/&nbsp; Road network study</p><h1>Keeping Flood Shelters Supplied</h1>
+<p class="lead">Can practising with flooded streets help a relief team choose better backup roads?</p></div></div>
+<details id="settings"><summary>Change experiment <span id="conditions"></span></summary>
+<div class="fields"><label>Road-length budget<select id="budget"></select></label>
+<label>Paired planning seed<select id="seed"></select></label><label>Destination<select id="shelter"></select></label>
+<label>Held-out flood<select id="event"></select></label></div></details>
+<section id="planning" aria-labelledby="planning-title">
+<div class="workspace"><aside>
+<p class="kicker">Before the flood</p><h2 id="planning-title">Choose the backup roads</h2>
+<p id="plan-explanation"></p>
+<div class="stat"><span>Destination</span><strong id="destination"></strong></div>
+<div class="stat"><span id="measure-label"></span><strong id="measure"></strong></div>
+<div id="observation"></div>
+<div class="actions"><button class="primary" id="play">Replay planning</button><button id="step">Step</button></div>
+<button class="quiet" id="freeze">Freeze &amp; compare plans</button>
+</aside><div class="chart"><div class="chart-head"><div><p class="kicker">Planning map</p><h3 id="map-title"></h3></div>
+<label id="display-label" hidden>Line thickness<select id="display"><option value="strength">Road strength</option><option value="flow">Virtual flow</option></select></label></div>
+<div id="plan-map"></div><div id="plan-legend" class="legend"></div></div></div>
+<div id="timeline" hidden><div><strong>Recorded rounds</strong><span id="frame-count"></span></div><div id="ticks" aria-label="Select a recorded round"></div><p>Samples follow this destination. Between samples the planner also sends flow to the other shelters.</p></div>
+</section>
+<section id="testing" hidden aria-labelledby="testing-title">
+<div class="section-head"><div><p class="kicker">After planning</p><h2 id="testing-title">Test the frozen plans</h2><p id="test-context"></p></div>
+<button id="apply" class="primary">Apply test flood</button></div>
+<div class="case-list"><span>Demonstration cases</span><button id="help-case">Outer detour</button><button id="tie-case">Matching deliveries</button><button id="isolated-case">Isolated shelter</button></div>
+<div id="pairs"><article id="left"></article><article id="right"></article></div>
+<div class="legend" id="test-legend"></div><p id="closures"></p>
+</section>
+<section id="results"><div class="section-head"><div><p class="kicker">Held-out results</p><h2>How often did practice help?</h2></div>
+<span id="sample-size"></span></div>
+<p>Each run counts shelters a plan misses when an open route exists on the full map. Fewer missed deliveries is better. Each row compares five paired runs.</p>
+<div class="table-wrap"><table><caption class="sr">Flood-aware results compared with dry junction-rule planning</caption><thead><tr><th>Road budget</th><th>Fewer cutoffs</th><th>Tied</th><th>More cutoffs</th></tr></thead><tbody id="summary"></tbody></table></div>
+<details><summary>View road lengths and cutoffs for every planner</summary><p>Each cell gives prepared road length / avoidable cutoffs across the held-out floods.</p>
+<div class="table-wrap"><table><thead><tr><th>Cap</th><th>Seed</th><th>Conventional</th><th>Dry junction rule</th><th>Flood-aware</th></tr></thead><tbody id="details"></tbody></table></div></details></section>
+<footer><div><strong>Sioux Falls benchmark</strong><p>Hypothetical shelters, two-way roads and synthetic closures. Distances use illustrative road-length units. The map is schematic.</p></div>
+<a href="https://github.com/bstabler/TransportationNetworks/tree/master/SiouxFalls">Network source</a></footer>
+</main><script>/* PILOT */</script><script>/* ROUTING */</script><script>/* VIEWER */</script></body></html>
