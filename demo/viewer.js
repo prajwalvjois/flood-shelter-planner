@@ -26,8 +26,9 @@ function choices(id, labels) {
 }
 choices("budget", study.budgets.map(b => b.cap + " " + units));
 choices("seed", study.seeds);
-choices("shelter", study.shelters.map(s => "Shelter " + (s + 1)));
-choices("event", study.test.map((_, i) => "Test flood " + (i + 1)));
+const shelterName = i => "Shelter " + String.fromCharCode(65 + i);
+choices("destination-list", study.shelters.map((s,i) => shelterName(i) + " · node " + (s+1)));
+
 
 const xs = study.coordinates.map(p => p[0]), ys = study.coordinates.map(p => p[1]);
 function fraction(value, values) {
@@ -85,7 +86,7 @@ function mapSvg({selected=[], closed=[], route, witness, frame, mode, label, foo
   art += crosses.join("");
   for (const [node, isDepot] of [[study.depot,true], [sink(),false]]) {
     const [x,y] = points[node];
-    const text = (isDepot ? "Depot " : "Shelter ") + (node + 1);
+    const text = isDepot ? "Depot " + (node+1) : shelterName(state.sink);
     const left = isDepot || x > 485;
     const offset = isDepot ? -11 : (x > 485 ? 17 : -12);
     const tx = left ? -12 : 12;
@@ -101,10 +102,11 @@ function mapSvg({selected=[], closed=[], route, witness, frame, mode, label, foo
 }
 
 function updateSettings() {
-  for (const [id, value] of [["budget", state.budget], ["seed", state.run], ["shelter", state.sink], ["event", state.event]]) {
+  for (const [id, value] of [["budget", state.budget], ["seed", state.run]]) {
     el(id).value = value;
   }
-  el("conditions").textContent = budget().cap + ' ' + units + ' · Seed ' + seed() + ' · Shelter ' + (sink()+1) + ' · Test flood ' + (state.event+1);
+  el("conditions").textContent = budget().cap + ' ' + units + ' · Seed ' + seed();
+  el("case-label").textContent = shelterName(state.sink) + ' · Test flood ' + (state.event+1);
 }
 function stop() {
   clearInterval(timer);
@@ -114,11 +116,11 @@ function planning() {
   const samples = frames(), frame = samples[state.frame];
   const normal = shortestRoutes(study, study.base, [])[state.sink];
   el("play").textContent = timer ? "Pause" : frame ? "Resume planning" : "Replay planning";
-  el("destination").textContent = "Shelter " + (sink()+1);
+  el("destination").textContent = shelterName(state.sink);
   el("display-label").hidden = el("timeline").hidden = !frame;
   if (!frame) {
-    el("plan-explanation").textContent = "Supplies leave depot " + (study.depot+1) + " for shelter " +
-      (sink()+1) + ". Start with its shortest dry route, then watch the planner try other roads during practice floods.";
+    el("plan-explanation").textContent = "Supplies leave depot " + (study.depot+1) + " for " +
+      shelterName(state.sink) + ". Start with its shortest dry route, then watch the planner try other roads during practice floods.";
     el("measure-label").textContent = "Normal trip";
     el("measure").textContent = normal.distance + " " + units;
     el("observation").textContent = pathName(normal);
@@ -175,7 +177,7 @@ function renderPane(side, closed, full) {
 function testing() {
   const closed = state.applied ? study.test[state.event] : [];
   const full = shortestRoutes(study, allRoads, closed);
-  el("test-context").textContent = 'Depot ' + (study.depot+1) + ' to shelter ' + (sink()+1) + ' · ' +
+  el("test-context").textContent = 'Depot ' + (study.depot+1) + ' to ' + shelterName(state.sink) + ' · ' +
     budget().cap + ' ' + units + ' budget · Seed ' + seed() + ' · ' +
     (state.applied ? 'Test flood ' + (state.event+1) + ' on both maps' : 'Both maps dry');
   el("apply").textContent = state.applied ? "Clear test flood" : "Apply test flood";
@@ -225,7 +227,7 @@ el("display").onchange = planning;
 el("freeze").onclick = el("nav-test").onclick = () => stage(true);
 el("nav-plan").onclick = () => { state.frame = -1; stage(false); };
 el("apply").onclick = () => { state.applied = !state.applied; clearWitnesses(); testing(); };
-for (const [id, field] of [["budget","budget"],["seed","run"],["shelter","sink"],["event","event"]]) {
+for (const [id, field] of [["budget","budget"],["seed","run"]]) {
   el(id).onchange = () => {
     state[field] = Number(el(id).value);
     if (field !== "event") state.frame = -1;
@@ -262,14 +264,160 @@ if (local) {
     if (example) el(id).onclick = () => loadCase(...example);
   }
 }
-el("sample-size").textContent = study.test.length + " test floods × " + study.shelters.length + " shelters";
-for (const b of study.budgets) {
-  const delta = b.runs.map(r => r.flood.cutoffs - r.dry.cutoffs);
-  const counts = [delta.filter(n => n < 0).length, delta.filter(n => n === 0).length, delta.filter(n => n > 0).length];
-  const row = cells => "<tr>" + cells.map(c => "<td>" + c + "</td>").join("") + "</tr>";
-  el("summary").insertAdjacentHTML("beforeend",row([b.cap + " " + units, ...counts]));
-  b.runs.forEach((r, i) => el("details").insertAdjacentHTML("beforeend",row([b.cap,study.seeds[i],
-    ...[b.greedy,r.dry,r.flood].map(p => p.used + " / " + p.cutoffs)])));
+const planners = ["greedy","dry","flood"];
+const fmt = n => n.toLocaleString("en-US");
+function overallResults() {
+  const total = study.test.length * study.shelters.length;
+  el("sample-size").textContent = study.test.length + " test floods × " + study.shelters.length + " shelters";
+  el("denominator").textContent = "An open route existed for " + fmt(study.attainable) + " of " + fmt(total) +
+    " deliveries. The table measures how often each plan could make those deliveries.";
+  const paired = [];
+  const findings = [];
+  for (const b of study.budgets) {
+    const misses = planners.map(k => b.runs.reduce((t,r) => t + (k === "greedy" ? b.greedy : r[k]).cutoffs, 0));
+    const best = Math.min(...misses);
+    const winners = planners.filter((_,i) => misses[i] === best);
+    const cells = misses.map(n => {
+      const percent = (100*(1 - n/(b.runs.length * study.attainable))).toFixed(1) + "%";
+      return n === best ? '<td class="leader"><strong>' + percent + '</strong><span class="sr"> highest rate</span></td>' : '<td>' + percent + '</td>';
+    });
+    el("summary").insertAdjacentHTML("beforeend",'<tr><th scope="row">' + fmt(b.cap) + ' ' + units + '</th>' + cells.join("") + '</tr>');
+    findings.push(winners.length === 3 ? "All three tied at " + fmt(b.cap) :
+      winners.map(k=>names[k]).join(" and ") + (winners.length>1 ? " tied for first at " : " led at ") + fmt(b.cap));
+    const diffs = b.runs.map(r => r.flood.cutoffs-r.dry.cutoffs);
+    paired.push(fmt(b.cap) + ' ' + units + ' (' + [diffs.filter(d=>d<0).length,diffs.filter(d=>d===0).length,diffs.filter(d=>d>0).length].join(' / ') + ')');
+    b.runs.forEach((r,i) => planners.forEach(k => {
+      const p = k === "greedy" ? b.greedy : r[k];
+      const cols = [fmt(b.cap),study.seeds[i],names[k],fmt(study.attainable-p.cutoffs),p.cutoffs,fmt(p.used)+" "+units];
+      el("details").insertAdjacentHTML("beforeend","<tr>"+cols.map(v=>"<td>"+v+"</td>").join("")+"</tr>");
+    }));
+  }
+  el("finding").textContent = findings.map(f=>f+" "+units+".").join(" ");
+  el("paired").textContent = "Flood-aware wins / ties / losses against dry by budget: " + paired.join(" · ");
 }
+
+const normalRoutes = shortestRoutes(study,study.base,[]);
+const draft = {sink:0,event:0,browse:false,page:0};
+const roadPaths = study.roads.map((r,i) => {
+  const line = local ? lines[i] : [points[r.u],points[r.v]];
+  return "M"+line.map(([x,y])=>x.toFixed(1)+","+y.toFixed(1)).join("L");
+});
+const streetPath = roadPaths.join("");
+const depotPoint = points[study.depot];
+const svgStart = '<svg viewBox="0 0 600 320" xmlns="http://www.w3.org/2000/svg"';
+function streetLayer() {
+  return '<path fill="none" stroke="#b6c5c6" stroke-width="1.4" d="'+streetPath+'"/>';
+}
+function showShelter() {
+  const route = normalRoutes[draft.sink];
+  const marks = study.shelters.map((node,i) => {
+    const [x,y] = points[node];
+    return '<g data-shelter="'+i+'" transform="translate('+x+' '+y+')"><circle r="12" fill="'+
+      (i===draft.sink?"#006e65":"#354f5b")+'" stroke="white" stroke-width="2"/><text y="5" text-anchor="middle" fill="white">'+
+      String.fromCharCode(65+i)+'</text></g>';
+  });
+  const [x,y] = depotPoint;
+  el("overview").innerHTML = svgStart+' role="img" aria-label="Depot and eight shelters with the selected dry route">'+streetLayer()+
+    '<path d="'+route.roads.map(r=>roadPaths[r]).join("")+'" fill="none" stroke="#00766b" stroke-width="4"/>'+
+    '<rect x="'+(x-5)+'" y="'+(y-5)+'" width="10" height="10" fill="#192e39"/><text x="'+(x-8)+'" y="'+(y-7)+'" text-anchor="end">Depot</text>'+marks.join("")+'</svg>';
+  el("destination-list").value = draft.sink;
+  el("dry-trip").textContent = "Normal trip · "+fmt(route.distance)+" "+units;
+}
+let previews, previewKey;
+function getPreviews() {
+  const key = state.budget+"/"+state.run;
+  if (key !== previewKey) {
+    previews = study.test.map(mask => planners.map(k => shortestRoutes(study,plan(k).roads,mask).map(Boolean)));
+    previewKey = key;
+  }
+  return previews.map((perPlan,event) => {
+    const reached = planners.filter((_,i)=>perPlan[i][draft.sink]);
+    const kind = reached.length === 3 ? "reach" : reached.length ? "mixed" : "miss";
+    const description = kind==="reach" ? "All three planners reach" : kind==="miss" ? "None of the three reach" :
+      "Only "+reached.map(k=>names[k]).join(" and ")+" "+(reached.length===1?"reaches":"reach");
+    return {event,kind,description};
+  });
+}
+function thumb(event) {
+  const f = local?.footprints.test[event];
+  const circle = f ? project(f.center) : null;
+  const [x,y] = points[study.shelters[draft.sink]];
+  return svgStart+' aria-hidden="true">'+streetLayer()+
+    (circle?'<circle cx="'+circle[0]+'" cy="'+circle[1]+'" r="'+f.radiusM*scale+'" fill="#bfdef2"/>':'')+
+    '<path fill="none" stroke="#ae3e34" stroke-width="6" d="'+study.test[event].map(i=>roadPaths[i]).join("")+'"/>'+
+    '<circle cx="'+x+'" cy="'+y+'" r="9" fill="#006e65" stroke="white" stroke-width="2"/></svg>';
+}
+function showFloods() {
+  const all = getPreviews();
+  let rows;
+  if (draft.browse) {
+    rows = all.filter(r=>el("filter").value==="all" || r.kind===el("filter").value);
+  } else {
+    // Preserve the current case, then prefer outcomes different from those already shown.
+    rows = [all[draft.event]];
+    for (const r of [...all.filter(r=>r.kind==="mixed"),...all]) {
+      if (!rows.some(s=>s.description===r.description)) rows.push(r);
+      if (rows.length===3) break;
+    }
+  }
+  const size=5, pages=Math.max(1,Math.ceil(rows.length/size));
+  draft.page=Math.min(draft.page,pages-1);
+  const visible=rows.slice(size*draft.page,size*(draft.page+1));
+  el("flood-list").innerHTML=visible.map(r=>'<button data-event="'+r.event+'" aria-pressed="'+(r.event===draft.event)+'">'+thumb(r.event)+
+    '<span><strong>Test flood '+(r.event+1)+'</strong><small>'+study.test[r.event].length+' closed roads</small><span>'+r.description+'</span></span></button>').join("") ||
+    '<p>No floods match this filter for this shelter and run.</p>';
+  el("filter-label").hidden=!draft.browse;
+  el("browse").textContent=draft.browse?"Show examples":"Browse all floods";
+  el("pages").hidden=!draft.browse || pages===1;
+  el("prev-page").disabled=draft.page===0;
+  el("next-page").disabled=draft.page+1>=pages;
+  el("page-count").textContent=(draft.page+1)+" of "+pages;
+  el("draft-label").textContent=shelterName(draft.sink)+" · "+fmt(budget().cap)+" "+units+" · Seed "+seed();
+  el("chosen").textContent="Selected · Test flood "+(draft.event+1);
+  el("use-case").disabled=!visible.some(r=>r.event===draft.event);
+}
+function pickerStep(floods) {
+  el("shelter-step").hidden=floods;
+  el("flood-step").hidden=!floods;
+  el("picker-title").textContent=floods?"Choose a test flood":"Choose a shelter";
+  if (floods) showFloods(); else showShelter();
+}
+el("change-case").onclick=()=>{
+  stop();
+  if (!state.testing) planning();
+  Object.assign(draft,{sink:state.sink,event:state.event,browse:false,page:0});
+  el("filter").value="all";
+  pickerStep(false);
+  el("picker").showModal();
+  el("destination-list").focus();
+};
+el("cancel-case").onclick=()=>el("picker").close();
+el("destination-list").onchange=e=>{draft.sink=Number(e.target.value);showShelter();};
+el("overview").onclick=e=>{
+  const marker=e.target.closest("[data-shelter]");
+  if (marker) {draft.sink=Number(marker.dataset.shelter);showShelter();}
+};
+el("next-step").onclick=()=>{pickerStep(true);el("browse").focus();};
+el("back-step").onclick=()=>{draft.page=0;pickerStep(false);el("destination-list").focus();};
+el("browse").onclick=()=>{draft.browse=!draft.browse;draft.page=0;showFloods();};
+el("filter").onchange=()=>{draft.page=0;showFloods();};
+el("prev-page").onclick=()=>{draft.page--;showFloods();};
+el("next-page").onclick=()=>{draft.page++;showFloods();};
+el("flood-list").onclick=e=>{
+  const button=e.target.closest("[data-event]");
+  if (!button) return;
+  draft.event=Number(button.dataset.event);
+  // Keep the example order stable while selecting.
+  for (const row of el("flood-list").querySelectorAll("button")) row.setAttribute("aria-pressed",row===button);
+  el("chosen").textContent="Selected · Test flood "+(draft.event+1);
+  el("use-case").disabled=false;
+};
+el("use-case").onclick=()=>{
+  state.sink=draft.sink;state.event=draft.event;state.frame=-1;
+  el("picker").close();
+  stage(true);state.applied=true;updateSettings();testing();
+  el("apply").focus();
+};
+overallResults();
 updateSettings();
 stage(false);

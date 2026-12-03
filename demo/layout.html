@@ -7,10 +7,22 @@
 <main>
 <div class="intro"><div><p class="kicker">Sioux Falls &nbsp;/&nbsp; Road network study</p><h1>Keeping Flood Shelters Supplied</h1>
 <p class="lead">Can practising with flooded streets help a relief team choose better backup roads?</p></div></div>
-<details id="settings"><summary>Change experiment <span id="conditions"></span></summary>
-<div class="fields"><label>Road-length budget<select id="budget"></select></label>
-<label>Paired planning seed<select id="seed"></select></label><label>Destination<select id="shelter"></select></label>
-<label>Held-out flood<select id="event"></select></label></div></details>
+<section id="results"><div class="section-head"><h2>Overall results</h2><span id="sample-size"></span></div>
+<p id="denominator"></p>
+<div class="table-wrap"><table class="rates"><caption>Share of possible deliveries completed · average across five runs</caption><thead><tr><th>Road budget</th><th>Conventional</th><th>Dry junction rule</th><th>Flood-aware</th></tr></thead><tbody id="summary"></tbody></table></div>
+<p id="finding"></p>
+<details><summary>See detailed results</summary><p>Delivered and missed counts cover all possible deliveries in each run. The conventional planner uses the same plan for all five seeds.</p>
+<div class="table-wrap"><table><thead><tr><th>Cap</th><th>Seed</th><th>Planner</th><th>Delivered</th><th>Missed</th><th>Length prepared</th></tr></thead><tbody id="details"></tbody></table></div><p id="paired"></p></details></section>
+<div class="casebar"><div><p class="kicker">Demonstration case</p><strong id="case-label"></strong></div><button id="change-case">Change case</button></div>
+<details id="settings"><summary>Experiment settings <span id="conditions"></span></summary>
+<div class="fields"><label>Road-length budget<select id="budget"></select></label><label>Paired planning seed<select id="seed"></select></label></div></details>
+<dialog id="picker" aria-labelledby="picker-title"><div class="picker-head"><h2 id="picker-title">Choose a shelter</h2><button id="cancel-case">Cancel</button></div>
+<section id="shelter-step"><div id="overview"></div><div class="picker-tools"><label>Destination<select id="destination-list"></select></label><p id="dry-trip"></p></div>
+<button id="next-step" class="primary">Choose a flood</button></section>
+<section id="flood-step" hidden><div class="picker-tools"><strong id="draft-label"></strong><button id="back-step">Change shelter</button></div>
+<div class="picker-tools"><button id="browse">Browse all floods</button><label id="filter-label" hidden>Show<select id="filter"><option value="all">All outcomes</option><option value="mixed">Planners differ</option><option value="reach">All reach</option><option value="miss">None reach</option></select></label></div>
+<div id="flood-list"></div><div class="picker-tools" id="pages" hidden><button id="prev-page">Previous</button><span id="page-count"></span><button id="next-page">Next</button></div>
+<div class="picker-foot"><span id="chosen" aria-live="polite"></span><button id="use-case" class="primary">Use this case</button></div></section></dialog>
 <section id="planning" aria-labelledby="planning-title">
 <div class="workspace"><aside>
 <p class="kicker">Before the flood</p><h2 id="planning-title">Choose the backup roads</h2>
@@ -32,12 +44,6 @@
 <div id="pairs"><article id="left"></article><article id="right"></article></div>
 <div class="legend" id="test-legend"></div><p id="closures"></p>
 </section>
-<section id="results"><div class="section-head"><div><p class="kicker">Held-out results</p><h2>How often did practice help?</h2></div>
-<span id="sample-size"></span></div>
-<p>Each run counts shelters a plan misses when an open route exists on the full map. Fewer missed deliveries is better. Each row compares five paired runs.</p>
-<div class="table-wrap"><table><caption class="sr">Flood-aware results compared with dry junction-rule planning</caption><thead><tr><th>Road budget</th><th>Fewer cutoffs</th><th>Tied</th><th>More cutoffs</th></tr></thead><tbody id="summary"></tbody></table></div>
-<details><summary>View road lengths and cutoffs for every planner</summary><p>Each cell gives prepared road length / avoidable cutoffs across the held-out floods.</p>
-<div class="table-wrap"><table><thead><tr><th>Cap</th><th>Seed</th><th>Conventional</th><th>Dry junction rule</th><th>Flood-aware</th></tr></thead><tbody id="details"></tbody></table></div></details></section>
 <footer><div><strong>Sioux Falls benchmark</strong><p>Hypothetical shelters, two-way roads and synthetic closures. Distances use illustrative road-length units. The map is schematic.</p></div>
 <a href="https://github.com/bstabler/TransportationNetworks/tree/master/SiouxFalls">Network source</a></footer>
 </main><script>/* PILOT */</script><script>/* ROUTING */</script><script>/* VIEWER */</script></body></html>

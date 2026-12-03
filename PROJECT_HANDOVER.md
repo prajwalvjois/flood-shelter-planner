@@ -1,5 +1,13 @@
 # Keeping Flood Shelters Supplied
 
+## Offline viewer update
+
+Both demos open with the average delivery rate for all three planners at each budget. The denominator is the number of shelter–flood cases reachable on the full eligible network. Expand **See detailed results** for individual runs, prepared lengths, deliveries and misses.
+
+Select **Change case**, choose a shelter on the map or in the keyboard-accessible list, then select **Choose a flood**. Each example previews the closure and which planners reach that shelter. **Browse all floods** supports outcome filters and pagination. **Use this case** applies the selection to both test maps. The default Velachery destination is Shelter A (node 496), and the Sioux Falls example uses Shelter F (node 18).
+
+The local project repository saves the pre-redesign baseline as `v1.0-verified` at `27fbde6`. The viewer changes are on `codex/case-picker`.
+
 ## Velachery locality study · 3 December 2026
 
 **Milestone 3 is complete.** The district experiment also ran with frozen inputs, five paired seeds and three budgets. Launch the single-file Chennai demo from PowerShell with `ii '.\district\Velachery Flood Study.html'`. The HTML embeds its map and data. The earlier Sioux Falls presentation remains available separately. The PowerPoints still describe the proposal.
