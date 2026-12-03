@@ -6,6 +6,10 @@ Both demos open with the average delivery rate for all three planners at each bu
 
 Select **Change case**, choose a shelter on the map or in the keyboard-accessible list, then select **Choose a flood**. Each example previews the closure and which planners reach that shelter. **Browse all floods** supports outcome filters and pagination. **Use this case** applies the selection to both test maps. The default Velachery destination is Shelter A (node 496), and the Sioux Falls example uses Shelter F (node 18).
 
+**Fit case** frames the selected delivery and flood. The comparison uses the same centre and scale for both planners, including when you change planners or reveal a missed route. **Full network** shows the surrounding streets, and **Expand maps** increases both panels for projection. On phones, the panels stack at the same scale. Velachery includes a scale bar in metres. Its flood area is shaded blue, with red dashed closures and crosses on the selected shelter’s normal route. Sioux Falls marks its benchmark closures directly.
+
+**Flood test** and **Freeze & compare plans** bring the comparison into view and focus **Apply test flood**. The same button clears the flood after application. The comparison keeps **Change case** and the flood button in a bar that sticks to the top on desktop and the bottom on phones.
+
 The local project repository saves the pre-redesign baseline as `v1.0-verified` at `27fbde6`. The viewer changes are on `codex/case-picker`.
 
 ## Velachery locality study · 3 December 2026

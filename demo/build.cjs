@@ -27,6 +27,7 @@ let page = read("layout.html")
   .replace("/* STYLES */", () => read("style.css"))
   .replace("/* PILOT */", () => "const study = " + JSON.stringify(data).replace(/</g,"\\u003c") + ";")
   .replace("/* ROUTING */", () => read("routing.js"))
+  .replace("/* MAP */", () => read("map.js"))
   .replace("/* VIEWER */", () => read("viewer.js"));
 if (local) {
   page = page.replace("<body>",'<body class="local-study">')

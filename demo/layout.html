@@ -13,7 +13,7 @@
 <p id="finding"></p>
 <details><summary>See detailed results</summary><p>Delivered and missed counts cover all possible deliveries in each run. The conventional planner uses the same plan for all five seeds.</p>
 <div class="table-wrap"><table><thead><tr><th>Cap</th><th>Seed</th><th>Planner</th><th>Delivered</th><th>Missed</th><th>Length prepared</th></tr></thead><tbody id="details"></tbody></table></div><p id="paired"></p></details></section>
-<div class="casebar"><div><p class="kicker">Demonstration case</p><strong id="case-label"></strong></div><button id="change-case">Change case</button></div>
+<div id="planning-casebar" class="casebar"><div><p class="kicker">Demonstration case</p><strong id="case-label"></strong></div><button id="change-case">Change case</button></div>
 <details id="settings"><summary>Experiment settings <span id="conditions"></span></summary>
 <div class="fields"><label>Road-length budget<select id="budget"></select></label><label>Paired planning seed<select id="seed"></select></label></div></details>
 <dialog id="picker" aria-labelledby="picker-title"><div class="picker-head"><h2 id="picker-title">Choose a shelter</h2><button id="cancel-case">Cancel</button></div>
@@ -33,17 +33,32 @@
 <div class="actions"><button class="primary" id="play">Replay planning</button><button id="step">Step</button></div>
 <button class="quiet" id="freeze">Freeze &amp; compare plans</button>
 </aside><div class="chart"><div class="chart-head"><div><p class="kicker">Planning map</p><h3 id="map-title"></h3></div>
-<label id="display-label" hidden>Line thickness<select id="display"><option value="strength">Road strength</option><option value="flow">Virtual flow</option></select></label></div>
-<div id="plan-map"></div><div id="plan-legend" class="legend"></div></div></div>
+<div class="map-tools"><label id="display-label" hidden>Line thickness<select id="display"><option value="strength">Road strength</option><option value="flow">Virtual flow</option></select></label>
+<label>Map view<select id="planning-extent"><option value="case">Fit case</option><option value="network">Full network</option></select></label></div></div>
+<div id="plan-map" class="map-surface"></div><div id="plan-legend" class="legend"></div></div></div>
 <div id="timeline" hidden><div><strong>Recorded rounds</strong><span id="frame-count"></span></div><div id="ticks" aria-label="Select a recorded round"></div><p>Samples follow this destination. Between samples the planner also sends flow to the other shelters.</p></div>
 </section>
 <section id="testing" hidden aria-labelledby="testing-title">
-<div class="section-head"><div><p class="kicker">After planning</p><h2 id="testing-title">Test the frozen plans</h2><p id="test-context"></p></div>
-<button id="apply" class="primary">Apply test flood</button></div>
+<div class="section-head"><div><p class="kicker">After planning</p><h2 id="testing-title">Test the frozen plans</h2><p id="test-context"></p></div></div>
 <div class="case-list"><span>Demonstration cases</span><button id="help-case">Outer detour</button><button id="tie-case">Matching deliveries</button><button id="isolated-case">Isolated shelter</button></div>
-<div id="pairs"><article id="left"></article><article id="right"></article></div>
+<div class="flood-comparison">
+<div class="flood-controls" role="group" aria-label="Test flood controls">
+<div class="flood-selection"><strong id="test-case-label"></strong><span id="flood-status" role="status"></span></div>
+<div class="flood-actions">
+<button id="change-test-case">Change case</button>
+<button id="apply" class="primary" aria-controls="pairs">Apply test flood</button>
+</div></div>
+<div class="map-toolbar">
+<label>Map view<select id="testing-extent"><option value="case">Fit case</option><option value="network">Full network</option></select></label>
+<button id="expand-maps" aria-controls="pairs" aria-expanded="false">Expand maps</button>
+</div>
+<div id="pairs">
+<article id="left"><div class="pane-head"></div><div id="left-map" class="map-surface"></div><div class="outcome"></div></article>
+<article id="right"><div class="pane-head"></div><div id="right-map" class="map-surface"></div><div class="outcome"></div></article>
+</div>
 <div class="legend" id="test-legend"></div><p id="closures"></p>
+</div>
 </section>
 <footer><div><strong>Sioux Falls benchmark</strong><p>Hypothetical shelters, two-way roads and synthetic closures. Distances use illustrative road-length units. The map is schematic.</p></div>
 <a href="https://github.com/bstabler/TransportationNetworks/tree/master/SiouxFalls">Network source</a></footer>
-</main><script>/* PILOT */</script><script>/* ROUTING */</script><script>/* VIEWER */</script></body></html>
+</main><script>/* PILOT */</script><script>/* ROUTING */</script><script>/* MAP */</script><script>/* VIEWER */</script></body></html>
