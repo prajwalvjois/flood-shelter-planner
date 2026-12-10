@@ -11,7 +11,7 @@ vm.createContext(ctx);
 vm.runInContext(scripts[0] + ";this.DEMO_DATA = DEMO_DATA;", ctx);
 // Pull only the pure routing helpers out of the app script (everything before the SVG section).
 const app = scripts[1];
-const helpers = app.slice(app.indexOf("function pathD"), app.indexOf("/* ---------- SVG map view"));
+const helpers = app.slice(app.indexOf("function pathD"), app.indexOf("/* ---------- road chains"));
 vm.runInContext(helpers + ";this.H = {prep, shortest, trace, allowedMask, planRoads, lengthOf};", ctx);
 const {H, DEMO_DATA: D} = ctx;
 let checked = 0, routes = 0, codes = 0;

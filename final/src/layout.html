@@ -38,6 +38,7 @@
         <input type="range" id="growScrub" min="0" max="1000" value="0" aria-label="Growth round">
         <div class="seg small" id="growSpeed" role="radiogroup" aria-label="Speed"></div>
       </div>
+      <span class="keys"><kbd>Space</kbd> play / pause</span>
       <ol class="notes">
         <li><b>Thick, bright tubes</b> carried a lot of flow: the mould's favourite roads.</li>
         <li><b>Blue circle:</b> the practice flood in that round. Roads inside it are closed, so flow detours around it.</li>
@@ -59,7 +60,8 @@
       <div class="steps" id="pruneSteps" role="tablist" aria-label="Prune steps"></div>
       <div class="meter" id="pruneMeter"></div>
       <p class="explain" id="pruneText"></p>
-      <div class="controls"><button class="btn" id="prunePrev">&larr; Back</button><button class="btn primary" id="pruneNext">Next step &rarr;</button></div>
+      <div class="controls"><button class="btn" id="prunePrev">&larr; Back</button><button class="btn primary" id="pruneNext">Next step &rarr;</button><button class="btn ghost" id="pruneReplay" title="Replay this step">&#8635;</button></div>
+      <span class="keys"><kbd>&larr;</kbd><kbd>&rarr;</kbd> steps · <kbd>R</kbd> replay</span>
     </aside>
   </div>
 </section>
@@ -77,6 +79,8 @@
     <button class="btn icon" id="floodNext" aria-label="Next flood">&#9654;</button>
     <button class="btn ghost" id="testFit">Fit whole map</button>
     <button class="btn ghost" id="testFocus">Zoom to flood</button>
+    <button class="btn" id="testReplay">&#8635; Replay flood</button>
+    <span class="keys"><kbd>&larr;</kbd><kbd>&rarr;</kbd> floods · <kbd>A</kbd>–<kbd>H</kbd> shelters · <kbd>R</kbd> replay</span>
   </div>
   <div class="duo">
     <div class="mapcard"><div class="panehead" id="leftHead"></div><div class="map tall" id="leftMap"></div></div>
