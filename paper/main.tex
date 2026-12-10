@@ -1,0 +1,303 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\newcommand{\ours}{\textsc{Overgrow-Prune}}
+\newcommand{\best}[1]{\textbf{#1}}
+
+% ---- Edit author details here -------------------------------------------
+\newcommand{\authorblock}[2]{\IEEEauthorblockN{#1}\IEEEauthorblockA{#2\\
+Department of [Department Name]\\RV College of Engineering\\Bengaluru, India}}
+% -------------------------------------------------------------------------
+
+\begin{document}
+
+\title{Overgrow and Prune: Flood-Aware \textit{Physarum}-Inspired Planning of Relief Routes on Real Street Networks}
+
+\author{
+\authorblock{[Author 1]}{[USN / Roll No.]}
+\and
+\authorblock{[Author 2]}{[USN / Roll No.]}
+\and
+\authorblock{[Author 3]}{[USN / Roll No.]}
+}
+
+\maketitle
+
+\begin{abstract}
+When a city floods, relief teams must keep food, water and medicine moving from a depot to shelters, yet a single flood can close a main route and its nearby backup at the same time. We present a bio-inspired planner that chooses, before any flood, which roads to prepare under a fixed road-length budget. It builds on the slime mould \textit{Physarum polycephalum}, whose tubes thicken when they carry flow and fade when they do not, and on the 2012 fault-tolerant extension of this model by Houbraken et~al. We make two biomimetic additions. First, the virtual mould \emph{practises with floods}: in 75\% of its 10,000 growth rounds a simulated flood closes nearby roads, so flow learns to go around flooded neighbourhoods. Second, mirroring how the real organism explores widely and then retracts unproductive tubes, the planner \emph{overgrows} past the budget and then \emph{prunes} every tube that never helped a delivery during practice floods. We evaluate on OpenStreetMap street networks of two Indian localities, Velachery (Chennai) and Jayanagar (Bengaluru), with three independent flood splits, five growth seeds and three budgets, and confirm the results on 576 brand-new floods generated only after every planner was frozen. On these unseen floods our planner beats the 2012-style slime-mould planner in 71 of 90 paired runs (6 ties, 13 losses), halves the missed deliveries in Jayanagar at 1.5$\times$ the base budget (3.5\% to 1.8\%), and outperforms a non-biological greedy planner by up to 4.9 percentage points.
+\end{abstract}
+
+\begin{IEEEkeywords}
+bio-inspired computing, \textit{Physarum polycephalum}, slime mould, network design, flood resilience, disaster relief, humanitarian logistics
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Urban floods are a recurring hazard in Indian cities such as Chennai and Bengaluru. During a flood, the hardest logistics problem is often not distance but \emph{access}: a shelter is only useful if supplies can reach it. A relief team therefore plans in advance which roads to inspect, clear and keep ready. Because crews and equipment are limited, this preparation has a budget, which we express as a maximum total length of prepared road.
+
+A natural plan is the set of shortest routes from the depot to every shelter, plus a few backup roads. The difficulty is that floods are \emph{local}: one waterlogged neighbourhood closes many nearby roads at once, so a backup that runs next to the main route is often lost together with it. A good plan needs backups that go \emph{around} vulnerable neighbourhoods, and it must choose them within the budget.
+
+Nature offers an elegant teacher for exactly this kind of problem. The single-celled slime mould \textit{Physarum polycephalum} forages by spreading a network of tubes between food sources. Tubes that carry a strong internal flow thicken; idle tubes shrink and disappear. Without any central control, the organism finds shortest paths through mazes~\cite{nakagaki2000maze} and builds transport networks comparable in efficiency and resilience to the Tokyo rail system~\cite{tero2010rules}. Houbraken et~al.~\cite{houbraken2013fault} extended the mathematical model with a \emph{junction stimulation} rule that rewards bypasses around overloaded junctions, improving fault tolerance.
+
+In this work we bring these ideas to flood relief on real streets and push them further. Our key observation is that a slime mould which only ever grows on a dry network never experiences the failure it is meant to survive. We therefore let the virtual mould practise with floods while it grows, and we borrow a second behaviour from the real organism, namely exploring generously and then withdrawing tubes that bring no food, to select the final plan.
+
+\noindent\textbf{Contributions.}
+\begin{itemize}
+\item \textbf{Flood-aware growth.} A fixed-street \textit{Physarum} model in which simulated local floods temporarily close roads during growth, so flow, and hence tube strength, learns detours around flooded areas.
+\item \textbf{Biomimetic overgrow-and-prune selection.} A plan-selection procedure that overgrows by tube strength, then prunes dead tubes using practice floods, completing long multi-piece detours that earlier selection rules cut off halfway.
+\item \textbf{Design insight.} A practice-flood-only diagnosis that explains \emph{why} the 2012-style selection and our earlier variants underperform on real street grids.
+\item \textbf{Two-city validation.} Experiments on two OpenStreetMap localities with independent flood splits and 576 fresh unseen floods, in which our planner outperforms the 2012-style baseline, our earlier flood-aware variants and a greedy non-biological planner.
+\end{itemize}
+
+\section{Objectives}
+\begin{enumerate}
+\item Model the slime mould's adaptive tube network on a real, fixed street network with distances in metres.
+\item Expose the virtual mould to realistic \emph{local} disruptions (simulated floods) during growth.
+\item Select a road plan that respects a strict road-length budget while maximising shelter access under floods.
+\item Compare fairly against the 2012-style slime-mould planner and a conventional greedy planner on floods never seen during design.
+\item Present the results in a form that non-specialist decision makers can inspect and trust.
+\end{enumerate}
+
+\section{Background}
+
+\subsection{The slime mould as a network designer}
+\textit{P.~polycephalum} is a single cell containing a network of tubes through which cytoplasm streams back and forth. Tero et~al.~\cite{tero2007model,tero2010rules} modelled each tube $e$ of length $L_e$ as a pipe with conductivity $D_e$. Food sources act as a source and a sink of flow; pressures $p$ at junctions satisfy flow conservation (Kirchhoff's law), and the flow through a tube is
+\begin{equation}
+Q_e = \frac{D_e}{L_e}\,(p_u - p_v).
+\end{equation}
+Tubes then adapt: conductivity grows with the flow carried and decays otherwise, a positive-feedback loop that keeps useful tubes and removes idle ones. This simple rule computes shortest paths~\cite{bonifaci2012physarum} and has inspired a broad field of \textit{Physarum} computing~\cite{adamatzky2010machines}.
+
+\subsection{The 2012 fault-tolerant extension}
+Houbraken et~al.~\cite{houbraken2013fault} observed that a purely efficient network concentrates flow through a few junctions, which become single points of failure. Their \emph{junction stimulation} rule detects a junction carrying more than half the flow and boosts the flow on bypasses around it, encouraging alternative paths. They evaluated the resulting networks under single and double link failures. This 2012 method, adapted to fixed streets, is the main baseline we set out to improve.
+
+\section{From Biology to Engineering}
+
+Table~\ref{tab:mapping} summarises how each biological behaviour maps to a component of our planner.
+
+\begin{table}[t]
+\centering
+\caption{How slime-mould behaviour inspires each part of the planner}
+\label{tab:mapping}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{0.43\columnwidth}p{0.50\columnwidth}@{}}
+\toprule
+\textbf{\textit{Physarum} behaviour} & \textbf{Planner component} \\
+\midrule
+Food sources linked by tubes & Depot and shelters linked by streets \\
+Cytoplasm streaming through tubes & Virtual unit flow solved with Kirchhoff's law \\
+Busy tubes thicken, idle tubes thin & Strength update rule (Eq.~\ref{eq:update}) \\
+Avoids crowding through one junction & Junction stimulation rule~\cite{houbraken2013fault} \\
+Reacts to hostile regions of its habitat & \textbf{Practice floods} close roads during growth \\
+Explores widely while foraging & \textbf{Overgrow} past the budget by tube strength \\
+Retracts tubes that bring no food & \textbf{Prune} tubes that never deliver in practice floods \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Problem Formulation}
+
+The street network is an undirected graph $G=(V,E)$ with road lengths $L_e$ in metres. One junction is the depot $d$ and eight junctions are shelters $S$. The \emph{base} $B\subseteq E$ is the union of shortest dry routes from $d$ to every shelter, computed with Dijkstra's algorithm~\cite{dijkstra1959note}. A \emph{plan} is a set of prepared roads $P\supseteq B$ whose total length satisfies $\ell(P)\le C$ for a budget $C$.
+
+A flood is the set $F\subseteq E$ of roads it closes. Under flood $F$, shelter $s$ is \emph{delivered} if $P\setminus F$ contains a path from $d$ to $s$, and \emph{attainable} if $E\setminus F$ contains one. We report the \textbf{attainable-delivery rate}, i.e., deliveries made divided by deliveries that were possible on the full street map under the same flood. Shelters that no route can reach are excluded, so the score measures only what good planning could have saved.
+
+\section{Method}
+
+\subsection{Virtual \textit{Physarum} on real streets}
+Each road starts with strength $s_e=1$ and conductance $s_e/L_e$. In each of 10,000 growth rounds one shelter is drawn at random; one unit of flow is sent from the depot to it, and junction pressures are found by a sparse linear solve. If the busiest intermediate junction carries a share $\phi>0.5$ of the flow, the junction rule computes the part $Q^{\mathrm{via}}_e$ of each road's flow that passes through that junction and forms the stimulus
+\begin{equation}
+q_e = \frac{0.5}{\phi}\,Q^{\mathrm{via}}_e + \frac{Q_e - Q^{\mathrm{via}}_e}{1-\phi},
+\end{equation}
+which damps flow through the overloaded junction and amplifies flow around it; otherwise $q_e=|Q_e|$. Strengths then adapt as
+\begin{equation}
+s_e \leftarrow \max\!\Big(0.001,\; s_e + 0.01\Big(\frac{2\,q_e^{1.4}}{1+q_e^{1.4}} - s_e\Big)\Big).
+\label{eq:update}
+\end{equation}
+
+\subsection{Flood-aware growth: practising with floods}
+With probability $0.75$, a round samples one of 96 practice floods and removes its closed roads before the flow is solved, so the mould must route around the flooded neighbourhood. The remaining 25\% of rounds are dry, keeping the everyday network strong. A conservation check confirms that no closed road ever carries flow.
+
+\subsection{Overgrow-and-prune selection}
+Candidate additions are \emph{bypasses}: shortest paths of at most 500\,m over unused roads that reconnect two junctions already in the plan. The 2012-style selection adds the bypass with the highest length-weighted mean strength until the budget is full. Our selection (Algorithm~\ref{alg:gp}) instead mirrors the organism's forage-then-retract cycle.
+
+\begin{algorithm}[t]
+\caption{Overgrow-and-prune plan selection}
+\label{alg:gp}
+\begin{algorithmic}[1]
+\Require base $B$, budget $C$, strengths $s$, practice floods $\mathcal{F}$
+\State $P \gets B$; \ $\mathcal{K} \gets [\,]$
+\While{$\ell(P) < C + 1800$ and a bypass fits} \Comment{overgrow}
+  \State add the strongest bypass $b$ to $P$ and to $\mathcal{K}$
+\EndWhile
+\Repeat \Comment{prune dead tubes}
+  \State remove the weakest $b\in\mathcal{K}$ whose removal keeps $P$ connected and loses \emph{zero} practice deliveries
+\Until{no such $b$}
+\While{$\ell(P) > C$} \Comment{trim}
+  \State remove $b$ with the least practice deliveries lost per metre; prune again
+\EndWhile
+\While{spare budget admits a bypass} \Comment{refill}
+  \State add the bypass ranked by (helps in practice, strength, shortness)
+\EndWhile
+\State \Return $P$
+\end{algorithmic}
+\end{algorithm}
+
+Overgrowing by 1,800\,m lets long outer detours, which on real grids are built from two or three 500\,m pieces, be completed before any judgement is made. Pruning then withdraws loops that never helped a single delivery in any practice flood, typically short loops beside the base that flood together with it. Every decision uses practice floods only; test floods are never consulted.
+
+\section{Design Insights}
+
+The final design was shaped by a diagnosis performed \emph{only on practice floods}, comparing the 2012-style planner with our first flood-aware variant (\emph{v1}: 40\% practice rounds with 2012-style selection) and a second variant (\emph{v2}: prefer bypasses with immediate practice gain). Three findings stood out.
+
+\textbf{Long detours arrive in pieces.} The 500\,m bypass limit splits natural 800--1,250\,m outer corridors into 2--3 pieces whose first piece, alone, helps nobody. Of all zero-immediate-gain picks that later proved useful, 97.4\% in Jayanagar and 89.1\% in Velachery worked because a later bypass attached to the junction they created. One three-piece, 1,246\,m Jayanagar corridor alone was worth 58 deliveries. Any rule that demands an immediate gain, such as v2 or a greedy planner, never starts such corridors.
+
+\textbf{Dead loops waste budget.} The 2012-style rankings spent 839\,m (Velachery) to 1,006\,m (Jayanagar) per plan on inner loops that flood together with the base and never restore a delivery.
+
+\textbf{Half-built bridges at the budget edge.} The v1 planner sometimes bought the 374--388\,m first piece of a corridor just before the budget ran out, leaving no room for its 423--484\,m finisher and losing 21--38 deliveries.
+
+Overgrow-and-prune resolves all three: overgrowing completes multi-piece corridors, pruning removes dead loops, and trimming only after overgrowth avoids stranded half-bridges. Raising practice exposure from 40\% to 75\% of rounds also gives the mould far more flood experience; under v1, only about 4.8\% of rounds both blocked a base route and left a detour open.
+
+\section{Experimental Setup}
+
+\subsection{Proof of concept}
+We first verified the approach on the Sioux Falls benchmark network~\cite{tntp} (24 junctions, 38 links). At the largest budget, the flood-aware mould left 14 avoidable cutoffs in four of five seeds versus 20 for both the dry mould and a greedy planner. A Python engine reproduced an independent JavaScript implementation exactly before we moved to real cities.
+
+\subsection{Two Indian localities}
+Street networks were extracted from OpenStreetMap~\cite{osm}, keeping public two-way drivable streets, with a 2$\times$2\,km core for facilities and a 280\,m routing buffer (Fig.~\ref{fig:maps}, Table~\ref{tab:cities}). The depot and eight shelters are hypothetical junctions, placed by a fixed spreading rule before any flood was generated. Budgets are 1.25$\times$, 1.5$\times$ and 1.75$\times$ the base length.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{fig_maps.pdf}
+\caption{Study areas from OpenStreetMap: eligible streets (grey), base shortest routes (dark), depot (square) and shelters A--H.}
+\label{fig:maps}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Study networks}
+\label{tab:cities}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & \textbf{Velachery} & \textbf{Jayanagar} \\
+\midrule
+Junctions / road links & 522 / 616 & 453 / 600 \\
+Eligible street length & 43,122\,m & 51,761\,m \\
+Base routes & 7,001\,m & 7,471\,m \\
+Budgets (m) & 8,750 / 10,500 / 12,250 & 9,340 / 11,210 / 13,070 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Floods and protocol}
+Floods are circles of radius 90, 150 or 210\,m placed in the core; each closes every road it touches. For each city we froze three independent splits, each with 96 practice floods (used for design) and 96 \emph{final} test floods. After all planners were frozen, we generated a further 96 \emph{fresh-test} floods per split (288 per city, 576 in total), disjoint from every earlier flood. Each split was run with five growth seeds (51--55), giving 45 paired runs per city and planner. Full runs are deterministic and reproduce byte for byte; every reported route was re-checked by an independent shortest-path audit.
+
+\subsection{Planners compared}
+(i) \textbf{2012 slime mould}: dry growth with junction rule and 2012-style selection~\cite{houbraken2013fault}; (ii) \textbf{Flood-aware v1}; (iii) \textbf{Flood-aware v2}; (iv) \textbf{Conventional greedy}: adds the bypass recovering the most practice deliveries per metre; (v) \textbf{\ours{} (ours)}: 75\% flood-aware growth with overgrow-and-prune selection. All planners share the base, budgets, candidate bypasses and practice floods.
+
+\section{Results}
+
+\subsection{The mould at work}
+Fig.~\ref{fig:growth} shows growth in Jayanagar: the initially uniform mesh condenses into a few strong corridors, including outer routes reinforced while practice floods blocked the centre. Fig.~\ref{fig:prune} shows the selection at the 11,210\,m budget: the mould overgrows through 22 bypasses to 12,987\,m, withdraws 9 dead tubes (1,577\,m) that never helped in any practice flood, trims one more and finishes at 11,201\,m.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_growth.pdf}
+\caption{Flood-aware growth in Jayanagar (line width $\propto$ tube strength). A dense, undecided mesh condenses into strong corridors; blue circles are practice floods active in that round.}
+\label{fig:growth}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_prune.pdf}
+\caption{Overgrow-and-prune in Jayanagar at the 11,210\,m budget. (a) Backup tubes (yellow) added by strength beyond the budget; (b) dead tubes (red, dotted) withdrawn because they never delivered in any practice flood; (c) final plan after trimming and refilling (bright yellow).}
+\label{fig:prune}
+\end{figure*}
+
+\subsection{Delivery rates}
+Table~\ref{tab:results} and Fig.~\ref{fig:rates} report attainable-delivery rates. On the unseen fresh-test floods our planner is the best in five of six city--budget settings. In Jayanagar at 11,210\,m it delivers 98.2\% versus 96.5\% for the 2012 method, \emph{halving} the avoidable misses (3.5\% to 1.8\%; on the final floods, 2.8\% to 1.0\%). In Velachery it leads at every budget.
+
+\begin{table*}[t]
+\centering
+\caption{Attainable-delivery rate (\%), mean of 5 seeds $\times$ 3 splits. Best per column in bold.}
+\label{tab:results}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l ccc ccc c ccc ccc@{}}
+\toprule
+ & \multicolumn{6}{c}{\textbf{Fresh-test floods (576, generated after freezing)}} & & \multicolumn{6}{c}{\textbf{Final test floods (576)}} \\
+\cmidrule(lr){2-7}\cmidrule(lr){9-14}
+ & \multicolumn{3}{c}{Velachery} & \multicolumn{3}{c}{Jayanagar} & & \multicolumn{3}{c}{Velachery} & \multicolumn{3}{c}{Jayanagar} \\
+Budget $\times$ base & 1.25 & 1.5 & 1.75 & 1.25 & 1.5 & 1.75 & & 1.25 & 1.5 & 1.75 & 1.25 & 1.5 & 1.75 \\
+\midrule
+2012 slime mould & 91.6 & 94.7 & 95.4 & 90.8 & 96.5 & \best{99.1} & & 90.8 & 95.0 & 95.6 & 91.2 & 97.2 & \best{99.4} \\
+Flood-aware v1 & 90.4 & 94.6 & 95.5 & 89.5 & 95.0 & 99.0 & & 91.6 & 95.3 & 96.1 & 89.3 & 95.8 & 99.2 \\
+Flood-aware v2 & 92.5 & 95.1 & 95.8 & 90.0 & 94.4 & 98.0 & & \best{93.6} & 95.7 & 96.2 & 90.2 & 95.3 & 98.2 \\
+Conventional greedy & 92.3 & 95.2 & 95.9 & \best{93.5} & 93.6 & 93.8 & & 92.2 & 94.9 & 95.1 & \best{93.6} & 93.8 & 93.9 \\
+\textbf{\ours{} (ours)} & \best{92.6} & \best{95.5} & \best{96.0} & 92.1 & \best{98.2} & 98.7 & & 92.9 & \best{96.0} & \best{96.4} & 92.9 & \best{99.0} & 99.2 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_rates_fresh-test.pdf}
+\caption{Attainable-delivery rate on 576 unseen fresh-test floods. Our planner (yellow) is highest in five of six settings; the greedy planner plateaus near 93.5\% in Jayanagar because it cannot start multi-piece detours.}
+\label{fig:rates}
+\end{figure*}
+
+\subsection{Paired comparisons}
+Because every planner faces the same floods with the same seed and split, we compare them pairwise (Fig.~\ref{fig:wtl}). On fresh-test floods our planner beats the 2012 method 43--1--1 (wins--ties--losses) in Velachery and 28--5--12 in Jayanagar, i.e., \textbf{71 wins, 6 ties and 13 losses} overall (two-sided sign test $p<10^{-10}$, treating runs as independent). It also beats both earlier flood-aware variants and the greedy planner in both cities, gaining up to 19.3 deliveries per run on average. The locked final floods tell the same story: 65--4--21 against the 2012 method.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_wtl_fresh-test.pdf}
+\caption{Paired runs on fresh-test floods: how often our planner delivered more (green), equal (grey) or fewer (red) shelter--flood cases than each rival, and the mean extra deliveries per run.}
+\label{fig:wtl}
+\end{figure}
+
+\subsection{An unseen flood, up close}
+Fig.~\ref{fig:flood} shows one of the 576 unseen floods in Velachery. A 210\,m flood closes 57 road segments between the depot and Shelter~C. The 2012 plan's backups run beside its main route and flood with it, so the shelter is cut off even though a 1,754\,m open street route exists. Our plan reaches Shelter~C in 1,795\,m along an outer corridor that the mould reinforced while practising floods and that pruning kept.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_flood.pdf}
+\caption{Velachery, 10,500\,m budget, unseen flood 34. Left: the 2012 slime-mould plan misses Shelter~C. Right: our plan's outer detour delivers.}
+\label{fig:flood}
+\end{figure*}
+
+\section{Discussion}
+
+The results support a simple biological intuition. A slime mould that only ever grows in a safe environment learns efficient routes, not resilient ones. Exposing it to floods while it grows, and then letting it overgrow and retract unproductive tubes just as the real organism does, produces plans that survive floods they have never seen. The tube strengths act as a rich, inexpensive proposal of promising corridors, and the practice floods act as a feedback signal for which tubes to keep. This combination succeeds where either a purely strength-based ranking (2012 method, v1) or a purely gain-based greedy rule (v2, conventional) falls short.
+
+The few settings where a rival edges ahead are informative. At Jayanagar's largest budget nearly every delivery already succeeds (99\%), leaving almost nothing to gain. At its smallest budget, the greedy planner's focus on immediate gains is well suited to very tight budgets, but it then stalls at about 93.5\% while our planner climbs to 98--99\%.
+
+\textbf{Scope.} The floods are synthetic circles rather than hydrological flood maps, the shelters are hypothetical, and the study covers two localities. These choices keep the comparison controlled and reproducible, and each is a natural next step.
+
+\section{Future Scope}
+\begin{itemize}
+\item \textbf{Real hazard data:} replace circular floods with elevation-based or historical flood-extent maps.
+\item \textbf{Real facilities:} use officially designated relief shelters and depots, with road capacities and vehicle constraints.
+\item \textbf{More cities and scales:} extend to whole wards and multiple depots, and adapt the 500\,m candidate limit to the street grid.
+\item \textbf{Live re-planning:} let the grown network re-route trucks during an unfolding flood.
+\item \textbf{Decision support:} build on our offline interactive viewer, which replays growth, pruning and flood tests on the real maps, as a training and planning tool for civic agencies.
+\end{itemize}
+
+\section{Conclusion}
+We showed that two behaviours of \textit{Physarum polycephalum}, adapting to hostile regions and exploring generously before retracting unproductive tubes, can be turned into an effective planner for flood-resilient relief routes on real streets. Our flood-aware overgrow-and-prune planner improves on the 2012 slime-mould method in both Indian localities studied, on floods generated only after the planner was frozen, and outperforms both our earlier flood-aware variants and a conventional greedy planner overall. Slime moulds, it turns out, can learn to plan for floods.
+
+\section*{Acknowledgment}
+The authors thank [Faculty Guide Name], Department of [Department Name], RV College of Engineering, for guidance throughout the Biomimetics course project, and the OpenStreetMap contributors for the open street data.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
