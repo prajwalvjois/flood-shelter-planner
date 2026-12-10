@@ -56,27 +56,35 @@ def geometry():
     return [f["geometry"]["coordinates"] for f in json.loads((HERE/"roads.geojson").read_text())["features"]]
 
 
-def scenarios(lines):
+class Footprints:
     # Distance from the circle centre to each mapped polyline segment, in local metres.
-    starts, ends, roads = [], [], []
-    for i, line in enumerate(lines):
-        for a, b in zip(line, line[1:]):
-            starts.append(xy(a))
-            ends.append(xy(b))
-            roads.append(i)
-    starts = np.array(starts)
-    delta = np.array(ends) - starts
-    length2 = (delta**2).sum(axis=1)
-    roads = np.array(roads)
+    def __init__(self, lines, project=xy):
+        starts, ends, roads = [], [], []
+        for i, line in enumerate(lines):
+            for a, b in zip(line, line[1:]):
+                starts.append(project(a))
+                ends.append(project(b))
+                roads.append(i)
+        self.starts = np.array(starts)
+        self.delta = np.array(ends) - self.starts
+        self.length2 = (self.delta**2).sum(axis=1)
+        self.roads = np.array(roads)
+
+    def mask(self, x, y, radius):
+        offset = np.array((x,y)) - self.starts
+        t = np.clip((offset*self.delta).sum(axis=1)/self.length2, 0, 1)
+        inside = ((offset-t[:,None]*self.delta)**2).sum(axis=1) <= radius**2
+        return tuple(np.unique(self.roads[inside]).tolist())
+
+
+def scenarios(lines):
+    footprints = Footprints(lines)
     rng = Random(20261202)
     records = {}
     for _ in range(20000):
         x, y = (2*rng.draw()-1)*CORE, (2*rng.draw()-1)*CORE
         radius = (90,150,210)[int(3*rng.draw())]
-        offset = np.array((x,y)) - starts
-        t = np.clip((offset*delta).sum(axis=1)/length2, 0, 1)
-        inside = ((offset-t[:,None]*delta)**2).sum(axis=1) <= radius**2
-        mask = tuple(np.unique(roads[inside]).tolist())
+        mask = footprints.mask(x, y, radius)
         if mask and mask not in records:
             records[mask] = dict(closed=mask, center=[CENTER[0]+x/MX,CENTER[1]+y/DEG], radiusM=radius)
         if len(records) == 2*N_MASKS:

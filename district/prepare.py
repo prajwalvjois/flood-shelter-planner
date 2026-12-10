@@ -20,8 +20,16 @@ STREETS = {"primary", "secondary", "tertiary", "unclassified", "residential", "l
 PUBLIC = {"yes", "designated", "permissive"}
 
 
-def xy(point):
-    return (point[0] - CENTER[0]) * MX, (point[1] - CENTER[1]) * DEG
+def projection(center):
+    mx = DEG * math.cos(math.radians(center[1]))
+
+    def project(point):
+        return (point[0] - center[0]) * mx, (point[1] - center[1]) * DEG
+
+    return project
+
+
+xy = projection(CENTER)
 
 
 def meters(a, b):
@@ -54,15 +62,19 @@ def write(name, data):
     (HERE / name).write_text(json.dumps(data, separators=(",", ":"), allow_nan=False), encoding="utf-8")
 
 
-def prepare():
-    source = HERE / "velachery.osm"
+def prepare_map(source, center, source_url, retrieved_date):
+    project = projection(center)
     root = ET.parse(source).getroot()
+    if root.tag != "osm":
+        raise ValueError("Expected an OSM XML snapshot")
     points, blocked = {}, set()
+    source_nodes = set()
     for n in root.findall("node"):
-        p = float(n.get("lon")), float(n.get("lat"))
-        if max(map(abs, xy(p))) > HALO:
-            continue
         u = int(n.get("id"))
+        source_nodes.add(u)
+        p = float(n.get("lon")), float(n.get("lat"))
+        if max(map(abs, project(p))) > HALO:
+            continue
         points[u] = p
         t = tags(n)
         if not permitted(t) or t.get("barrier") not in {None, "no", "cattle_grid", "entrance"}:
@@ -75,16 +87,22 @@ def prepare():
             continue
         eligible_ways += 1
         nodes = [int(n.get("ref")) for n in way.findall("nd")]
+        if any(node not in source_nodes for node in nodes):
+            raise ValueError(f"Missing node referenced by eligible OSM way {way.get('id')}")
         for a, b in zip(nodes, nodes[1:]):
             if (a in points and b in points and a not in blocked and b not in blocked
                     and a != b and points[a] != points[b]):
                 graph.add_edge(a, b, way=int(way.get("id")), length=meters(points[a], points[b]))
     components = sorted(nx.connected_components(graph), key=lambda c: (-len(c), min(c)))
+    if not components:
+        raise ValueError("No eligible two-way street component")
     connected = graph.subgraph(components[0])
     junctions = sorted(u for u, degree in connected.degree if degree != 2)
-    interior = [u for u in junctions if connected.degree[u] >= 3 and max(map(abs, xy(points[u]))) <= CORE]
+    interior = [u for u in junctions if connected.degree[u] >= 3 and max(map(abs, project(points[u]))) <= CORE]
+    if len(interior) < 9:
+        raise ValueError("The eligible component needs at least nine interior junctions")
     # Distribute facilities within the actual eligible component before generating floods.
-    depot = min(interior, key=lambda u: (math.hypot(*xy(points[u])), u))
+    depot = min(interior, key=lambda u: (math.hypot(*project(points[u])), u))
     facilities = [depot]
     separation = []
     nearest = dict.fromkeys(interior, math.inf)
@@ -117,23 +135,28 @@ def prepare():
             roads.append(road)
     net = dict(coordinates=[points[u] for u in junctions], roads=roads,
                depot=indices[facilities[0]], shelters=[indices[s] for s in facilities[1:]])
-    write("network.json", net)
-    write("roads.geojson", dict(type="FeatureCollection", features=features))
     # Compare buffered and unbuffered dry routes on the source segments.
-    core = connected.subgraph(u for u in connected if max(map(abs, xy(points[u]))) <= CORE)
+    core = connected.subgraph(u for u in connected if max(map(abs, project(points[u]))) <= CORE)
     def distances(g):
         d = nx.single_source_dijkstra_path_length(g, facilities[0], weight="length")
         return [round(d[s]) if s in d else None for s in facilities[1:]]
-    manifest = dict(source=SOURCE, retrievedLocalDate="2026-12-03",
+    manifest = dict(source=source_url, retrievedLocalDate=retrieved_date,
         attribution="© OpenStreetMap contributors", license="https://www.openstreetmap.org/copyright",
-        sha256=hashlib.sha256(source.read_bytes()).hexdigest(), centerLonLat=CENTER,
+        sha256=hashlib.sha256(source.read_bytes()).hexdigest(), centerLonLat=center,
         coreHalfWidthM=CORE, routingHalfWidthM=HALO, eligibleSourceWays=eligible_ways,
         eligibleRawSegments=graph.number_of_edges(), components=len(components),
         largestComponentSegments=connected.number_of_edges(), eligibleRawNodes=len(graph),
         largestComponentRawNodes=len(connected), modelNodes=len(junctions), modelRoads=len(roads),
-        osmNodeIds=junctions, depotSnapM=round(math.hypot(*xy(points[depot]))),
+        osmNodeIds=junctions, depotSnapM=round(math.hypot(*project(points[depot]))),
         facilitySeparationAtSelectionM=separation, coreOnlyTripsM=distances(core),
         bufferedTripsM=distances(connected), totalMappedLengthM=sum(r["length"] for r in roads))
+    return net, dict(type="FeatureCollection", features=features), manifest
+
+
+def prepare():
+    net, geometry, manifest = prepare_map(HERE / "velachery.osm", CENTER, SOURCE, "2026-12-03")
+    write("network.json", net)
+    write("roads.geojson", geometry)
     write("provenance.json", manifest)
     print({k:v for k,v in manifest.items() if k not in {"osmNodeIds", "source"}})
 

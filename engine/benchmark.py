@@ -249,7 +249,7 @@ class OpenNetwork:
         return q, 0.5 / share * via + (q - via) / (1 - share)
 
 
-def grow(net, seed, wet, topologies, timing):
+def grow(net, seed, wet, topologies, timing, *, record_replay=True, observe=None):
     demand, weather = Random(seed), Random(seed + 900)
     strength = np.ones(len(net.u))
     frames = {s: [] for s in net.shelters}
@@ -261,9 +261,11 @@ def grow(net, seed, wet, topologies, timing):
             mask = int(weather.draw() * (len(topologies) - 1))
         sequence.update(f"{sink},{mask}\n".encode())
         result = topologies[mask].signal(strength, sink, timing)
+        if observe is not None:
+            observe(mask, result)
         bucket = frames[sink]
         i = len(bucket)
-        record = (wet and i < len(SAMPLES) and t >= SAMPLES[i]
+        record = (record_replay and wet and i < len(SAMPLES) and t >= SAMPLES[i]
                   and bool(i % 2) == (mask >= 0))
         if record:
             before = strength.round(8).tolist()

@@ -1,5 +1,114 @@
 # Keeping Flood Shelters Supplied
 
+## Current handover · 5 December 2026 (ready for finalization)
+
+Start a new discussion with [MINI_HANDOVER.md](MINI_HANDOVER.md). The two-city algorithm investigation is complete, and the new **biomimetic grow-and-prune flood-aware planner (`flood-gp`)** beats the 2012-style `Original dry` baseline across **both Velachery and Jayanagar** on both the existing locked `final` floods and 576 brand-new unseen `fresh-test` floods. The remaining work is **finalization**: locking final planner/presentation choices, deciding whether to update or redesign the offline HTML viewers for Jayanagar and `flood-gp`, and updating the course presentation deck.
+
+### Complete project timeline (Stages 1–5)
+
+| Stage | What was built & tested | Key outcome | Where it lives |
+|---|---|---|---|
+| **1. Sioux Falls pilot** | Deterministic Node pilot (`feasibility.cjs`) + verified Python port (`engine/benchmark.py`, 24 nodes, 38 links, 52-unit base). Fixed-street adaptation of Tero et al. (2010) + Houbraken et al. (2012/2013) junction stimulation (`--junction`), extended with 40% practice-flood rounds. | Exact cross-language parity (33 plans, 100,000 growth inputs). At cap 88, `Original flood-aware` beat `Original dry` and `Conventional` (14 vs 20 avoidable cutoffs in 4 of 5 seeds). | `feasibility.cjs`, `engine/benchmark.py`, `demo/benchmark.json` |
+| **2. Offline HTML viewers & UI redesign** | Single-file interactive viewers with planning replay, synchronized test maps, case picker, flood previews, and "Show missed route." | Verified on loopback browser and route-audited (45,704 Sioux Falls outcomes; 26,392 historical Velachery outcomes). Committed baseline on `codex/case-picker` (`705cc23`). | `demo/Flood Relief Planner.html`, `district/Velachery Flood Study.html` |
+| **3. First real locality (Velachery)** | OpenStreetMap extract around Vijayanagar, Chennai (522 nodes, 616 links, 7,001 m base, 2×2 km core + 280 m buffer, 96 practice + 96 test synthetic flood circles). | `Original flood-aware` lost 13/15 to `Original dry` and 15/15 to `Conventional` on the single historical split. | `district/` |
+| **4. Two-city study & `Revised` rule** | Added **Jayanagar 4th Block, Bengaluru** (453 nodes, 600 links, 7,471 m base), 3 fresh disjoint flood splits per city (5 seeds × 3 caps), and tested the `Revised` ranking rule (`gain > 0` priority before strength). | Mixed result: `Revised flood-aware` won in Velachery (**93.6%, 95.7%, 96.2%**) but dropped Jayanagar (**90.2%, 95.3%, 98.2%**) below `Original dry` (**91.2%, 97.2%, 99.4%**). | `experiments/flood-splits-v1/` (locked & untouched) |
+| **5. Diagnosis & Grow-and-Prune (`flood-gp`)** | Diagnosed *why* `Revised` and `Original flood-aware` failed in Jayanagar (Checks 1–4 strictly on practice floods), then built `flood-gp` (75% wet growth + biomimetic overgrow-and-prune selection) and verified it on both locked `final` floods and 288 brand-new disjoint `fresh-test` floods per city. | **Success across both cities:** `flood-gp` beats `Original dry` overall in **both Velachery and Jayanagar** (65/4/21 W/T/L on `final`; **71/6/13** on `fresh-test`) and beats `Original dry` in 5 of 6 city-by-budget rows, while sitting at 99.2% vs 99.4% at Jayanagar's 13,070 m ceiling. | `experiments/flood_grow_prune.py`, `experiments/jayanagar-grow-prune-v1/`, `experiments/velachery-grow-prune-v1/` |
+
+### Version guide
+
+| Name used in discussion | What it identifies |
+|---|---|
+| Git tag `v1.0-verified` at `27fbde6` | Earlier verified project snapshot before the viewer redesign. |
+| `codex/case-picker` at `705cc23` | Committed simulator and offline viewer baseline. All Stage 4 and Stage 5 experiment files live in the working tree on top of this commit. |
+| `Conventional` | Greedily selects the complete bypass ($\le 500\text{ m}$) recovering the most practice deliveries per added metre. |
+| `Original dry` (`dry`) | Fixed-street adaptation of the **2012 Houbraken et al. paper** (slime-mould virtual flow + junction stimulation on open roads; ranks complete bypasses by length-weighted mean strength). |
+| `Original flood-aware` (`flood`, “v1”) | Same ranking as `Original dry`, after learning with practice floods in 40% of the 10,000 growth rounds. |
+| `Revised dry` & `Revised flood-aware` | Reuse original strengths, but give strict priority to any bypass with positive immediate practice gain (`gain > 0`), falling back to strength only when all options have zero gain. |
+| **`Grow-and-prune flood-aware` (`flood-gp`)** | **New Stage 5 planner:** combines **75% practice-flood growth (`wet75`)** with **biomimetic overgrow-and-prune selection** (`grow_and_prune_design`). |
+| `flood-wet75` & `flood-v1-gp` | Stage 5 ablations testing each change separately: `flood-wet75` uses 75% wet growth with original selection; `flood-v1-gp` uses original 40% wet growth with overgrow-and-prune selection. |
+
+### Stage 5: What we diagnosed, what we built, and why it worked
+
+#### 1. Four practice-only diagnostic checks (explaining Stage 4's mixed results)
+All four checks used only saved plans and practice floods (no peeking at `final` floods):
+1. **Practice-flood scoring (Check 1):** In Jayanagar at 11,210 m and 13,070 m, `Revised dry`, `Revised flood-aware`, and `Conventional` already lost to `Original dry` **on the exact practice floods they used to select roads** (at 13,070 m on practice: `Original dry` 702.3 vs `Revised dry` 699.2 vs `Conventional` 683.0). In Jayanagar split 2 at 13,070 m, `Conventional` hit 18 straight steps where *every* $\le 500\text{ m}$ candidate had zero immediate gain despite 33 attainable misses remaining.
+2. **Frequency & shape of multi-piece detours (Checks 2 & 3 across all 180 original `dry` + `flood` plans):**
+   - Useful zero-gain bypasses (`laterDrop > 0`) were nearly **4× more common in Jayanagar** (227 of 603 zero-gain picks, 748 m/plan) than in **Velachery** (55 of 411, 207 m/plan).
+   - **97.4% (221 / 227) in Jayanagar** and **89.1% (49 / 55) in Velachery** worked because a later bypass **attached to an interior junction** created inside the zero-gain bypass. That proved the **500 m candidate limit (`MAX_BYPASS_M = 500`)** chops natural 800–1,250 m outer corridors (such as Jayanagar split 2 seed 51's three-piece 1,246 m bridge worth +58 deliveries) into pieces—so naive pair lookahead over existing candidates would miss 97.4% of them.
+   - At the same time, both original slime-mould planners still wasted **839 m/plan (Velachery)** to **1,006 m/plan (Jayanagar)** on dead inner loops (`laterDrop = 0`) right next to the base that flooded together with the base.
+3. **Half-practice holdout (Check 4, 48 seen / 48 unseen practice floods):** `Revised` also overfit by spending 450–497 m on `+1` practice-specific fixes (`dry-revised` vs `dry` flipped from +5.0/+1.9/+2.9 seen to −1.7/−6.7/−1.5 unseen in Jayanagar).
+4. **Why `Original flood-aware` lost to `Original dry` in Jayanagar at 9,340 m and 11,210 m:** **Stranded half-bridges at the budget cliff.** Because `Original flood-aware` ordered two other bypasses slightly ahead of a multi-piece corridor, it bought the 374–388 m first piece right before the cap without enough remaining metres to afford the 423–484 m finisher—wasting ~380 m and losing +21 to +38 deliveries.
+
+#### 2. How `flood-gp` works (Option 1 + Option 2)
+Implemented in [experiments/flood_grow_prune.py](experiments/flood_grow_prune.py) (leaving all Stage 4 locked files untouched):
+- **75% wet slime-mould growth (`wet75`):** Runs 10,000 growth rounds with practice floods in **75%** of rounds and open roads in **25%** (reducing the 60% dry dilution in `v1`, where only ~4.8% of rounds actually blocked a base route while leaving a detour open, while keeping 25% open-road anchor rounds).
+- **Biomimetic overgrow-and-prune selection (`grow_and_prune_design`):** Mirrors real *Physarum polycephalum*, which first overgrows a wider tube mesh and then prunes tubes carrying no useful traffic:
+  1. **Overgrow** by pure slime-mould strength up to `cap + 1,800 m` so 2- and 3-piece outer corridors finish completely.
+  2. **Prune dead wood:** Repeatedly drop the weakest-strength added bypass whose removal preserves dry connectivity and costs **0 practice deliveries** (cutting dead inner loops and any stranded half-bridge while preserving intact corridors).
+  3. **Trim to `cap`:** If still above `cap`, drop the removable bypass with the smallest `practice loss / metre` and re-prune any newly orphaned zero-drop stepping stone.
+  4. **Refill spare budget:** Fill remaining metres up to `cap` using `(immediate gain > 0, strength, -length)`.
+- **Ablation finding:** `flood-v1-gp` (original 40% wet strengths + overgrow-and-prune) performed almost identically to `flood-gp` (+7.4 / +6.7 vs `Original dry` in Jayanagar; +9.8 / +5.2 in Velachery), whereas `flood-wet75` (75% wet without pruning) still lost in Jayanagar (−8.9 / −6.8). **Overgrow-and-prune drove virtually the entire gain.**
+
+### Two-city results (mean attainable-delivery rate across 5 seeds × 3 splits)
+
+#### Locked `final` floods (direct comparison with Stage 4)
+
+| Locality | Road budget | Original dry | Original flood-aware | Revised dry | Revised flood-aware | Grow-and-prune flood-aware (`flood-gp`) |
+|---|---:|---:|---:|---:|---:|---:|
+| Velachery | 8,750 m | 90.8% | 91.6% | 93.2% | **93.6%** | 92.9% |
+| Velachery | 10,500 m | 95.0% | 95.3% | 94.9% | 95.7% | **96.0%** |
+| Velachery | 12,250 m | 95.6% | 96.1% | 95.3% | 96.2% | **96.4%** |
+| Jayanagar | 9,340 m | 91.2% | 89.3% | 90.3% | 90.2% | **92.9%** |
+| Jayanagar | 11,210 m | 97.2% | 95.8% | 93.9% | 95.3% | **99.0%** |
+| Jayanagar | 13,070 m | **99.4%** | 99.2% | 97.7% | 98.2% | 99.2% |
+
+#### `fresh-test` floods (288 brand-new unseen disjoint masks per city; 1,440 total Velachery / 1,152 total Jayanagar masks)
+
+| Locality | Road budget | Original dry | Original flood-aware | Revised dry | Revised flood-aware | Grow-and-prune flood-aware (`flood-gp`) |
+|---|---:|---:|---:|---:|---:|---:|
+| Velachery | 8,750 m | 91.6% | 90.4% | **93.5%** | 92.5% | 92.6% |
+| Velachery | 10,500 m | 94.7% | 94.6% | 95.2% | 95.1% | **95.5%** |
+| Velachery | 12,250 m | 95.4% | 95.5% | 95.8% | 95.8% | **96.0%** |
+| Jayanagar | 9,340 m | 90.8% | 89.5% | 90.4% | 90.0% | **92.1%** |
+| Jayanagar | 11,210 m | 96.5% | 95.0% | 93.5% | 94.4% | **98.2%** |
+| Jayanagar | 13,070 m | **99.1%** | 99.0% | 97.8% | 98.0% | 98.7% |
+
+#### Paired win / tie / loss summary across all 45 `(split, cap, seed)` pairs per city
+
+| Comparison (`flood-gp` first) | Velachery `final` | Velachery `fresh-test` | Jayanagar `final` | Jayanagar `fresh-test` |
+|---|---:|---:|---:|---:|
+| `flood-gp` vs `Original dry` (`dry`) | 35 / 4 / 6 (+8.6) | 43 / 1 / 1 (+5.5) | 30 / 0 / 15 (+7.3) | 28 / 5 / 12 (+6.1) |
+| `flood-gp` vs `Original flood-aware` (`flood`) | 35 / 4 / 6 (+4.8) | 43 / 1 / 1 (+8.3) | 30 / 8 / 7 (+15.2) | 29 / 9 / 7 (+13.0) |
+| `flood-gp` vs `Revised flood-aware` (`flood-revised`) | 19 / 17 / 9 (−0.4) | 25 / 11 / 9 (+1.7) | 42 / 1 / 2 (+16.6) | 37 / 5 / 3 (+15.6) |
+| `flood-gp` vs `Conventional` | 32 / 9 / 4 (+6.9) | 33 / 4 / 8 (+1.7) | 32 / 5 / 8 (+22.0) | 30 / 0 / 15 (+19.3) |
+
+Full per-split tables, prepared metres, and trip-length deltas are in [jayanagar-grow-prune-v1/REPORT.md](experiments/jayanagar-grow-prune-v1/REPORT.md) and [velachery-grow-prune-v1/REPORT.md](experiments/velachery-grow-prune-v1/REPORT.md). Stage 4's locked results remain in [flood-splits-v1/REPORT.md](experiments/flood-splits-v1/REPORT.md).
+
+#### Reproduction & verification commands (Stage 5)
+
+```powershell
+python -B experiments/flood_grow_prune.py --city jayanagar --workers 4
+python -B experiments/flood_grow_prune.py --city jayanagar --check-repeat --workers 4
+python -B experiments/flood_grow_prune.py --city velachery --workers 4
+python -B -c "import sys; sys.path.insert(0, 'experiments'); from study_results import verify_lock; verify_lock(); print('verify_lock OK')"
+```
+
+### Presentation & professor-facing framing
+
+- **Not neural-network AI:** There is **no neural network, deep learning, or statistical ML** in the planner. It is a **biomimetic mathematical simulation** (*Physarum polycephalum* positive-feedback flow adaptation) combined with sparse linear-algebra flow physics (Kirchhoff-like conservation equations in SciPy) and exact graph algorithms (Dijkstra shortest paths + overgrow-and-prune selection).
+- **Success against the 2012 paper baseline:** `Original dry` represents the fixed-street adaptation of Houbraken et al. (2012/2013). `flood-gp` surpasses it across both Indian localities (71/6/13 W/T/L on 576 fresh unseen floods), cutting Jayanagar's missed deliveries at 11,210 m by more than half (from 2.8% down to 1.0%) while staying within 0.2–0.4 pp of the ~99% ceiling at 13,070 m.
+- **Current status of viewers and slides:** The offline HTML demos (`demo/Flood Relief Planner.html`, `district/Velachery Flood Study.html`) and PowerPoints (`presentation/`) have **not** yet been updated with Jayanagar or `flood-gp`.
+
+### Open decisions for the finalization chat
+
+1. **Final planner selection:** Lock `flood-gp` (75% wet + overgrow-and-prune) or the simpler `flood-v1-gp` (existing 40% wet + overgrow-and-prune, virtually identical scores and reuses existing growth replays).
+2. **Offline HTML viewer / UI redesign:** Decide whether to build an updated interactive demo (e.g., adding Jayanagar and/or `flood-gp`, and optionally visualizing the overgrow-and-prune step) while preserving or archiving the existing historical demos.
+3. **Final presentation deck & write-up:** Update `presentation/` slides with the complete two-city results (including the `final` and `fresh-test` verification story) and plain-language explanation of the biomimetic mechanism.
+
+---
+
+Earlier milestones and proposal-era decisions follow below in historical order within their respective sections.
+
 ## Offline viewer update
 
 Both demos open with the average delivery rate for all three planners at each budget. The denominator is the number of shelter–flood cases reachable on the full eligible network. Expand **See detailed results** for individual runs, prepared lengths, deliveries and misses.
@@ -224,6 +333,8 @@ For exact cross-language comparisons, export pre-generated masks and demand/clos
 
 **Decisions still open:** locality and study boundary; exact district budget levels after measuring the base plan; shelter and depot placements; flood footprint shapes, frequencies and split design; district candidate-search limits if benchmarking requires them; and which recorded practice rounds best illustrate an actual final plan. The school-project scope assumes one district, synthetic closures and a local demo. A citywide live dispatch system, hydraulic flood prediction, traffic simulation, fleet scheduling and real emergency deployment are outside the present proposal.
 
-## 11. Starter message for the next chat
+## 11. Archived proposal-era starter message
+
+For the current discussion, use [the December 5 handover](MINI_HANDOVER.md). The quotation below records the earlier milestone request.
 
 > We’re continuing the approved biomimetic engineering project “Keeping Flood Shelters Supplied.” Read PROJECT_HANDOVER.md at the root of this workspace first. The working baseline is feasibility.cjs with --junction. The latest presentation is the Project Proposal deck. The demo folder is partial and predates our latest UI design. Our planned demo has a recorded planning replay, followed by two synchronized maps that test frozen plans on the same unseen flood. Use the benchmark figures and the node-18 case as checks. Begin with the milestone I specify in this chat and explain decisions in plain language suitable for our professor.
