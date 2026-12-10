@@ -35,6 +35,7 @@
 | `flood-gp` vs `Original dry` | 65 / 4 / 21 (+7.9) | 71 / 6 / 13 (+5.8) |
 | `flood-gp` vs `dry-gp` | 21 / 25 / 44 (−0.4) | 39 / 16 / 35 (−0.5) |
 
+- **Presentation decision (user, 11 Dec):** The project is presented as an implementation. **`flood-gp` is the final planner.** Slides and demo show `flood-gp` vs `Original dry` (plus `Original flood-aware` to show plain flood practice alone did not beat the 2012 method). `dry-gp` stays in the repo only; it is **not** shown. Do not claim flood practice during growth is the sole cause of the win: attribute it to the combined flood-aware mould + overgrow-and-prune.
 - **Meaning:** The win over the 2012 method comes from **overgrow-and-prune, where roads are tested against practice floods**. Practising with floods *while growing* helped a little in Velachery (`flood-gp` vs `dry-gp` +2.0, 32/2/11 on `fresh-test`), hurt a little in Jayanagar (−3.1, 7/14/24), and is a wash overall. `flood-gp` remains the presented final model (chosen before these tests); the honest framing is "flood experience pays off when the mould *prunes*, not while it *grows*."
 
 ## Key framing & constraints

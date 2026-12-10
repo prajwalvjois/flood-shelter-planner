@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flood-Aware Slime Mould · Keeping Flood Shelters Supplied</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/* BADGE */" alt="RV Institutions" class="badge"><span><b>Keeping Flood Shelters Supplied</b><small>Biomimetic engineering · flood-aware slime mould</small></span></div>
+  <nav class="sections" aria-label="Sections">
+    <a href="#grow">1 Grow</a><a href="#prune">2 Prune</a><a href="#test">3 Flood test</a><a href="#results">4 Results</a>
+  </nav>
+  <div class="seg city" role="radiogroup" aria-label="City" id="citySwitch"></div>
+</header>
+
+<main>
+<section class="hero" id="top">
+  <div class="hero-copy">
+    <p class="eyebrow">Physarum polycephalum &rarr; flood relief planning</p>
+    <h1>A slime mould that <em>practises floods</em>, overgrows, then prunes</h1>
+    <p class="lede">Before a flood, a relief team must choose which roads to prepare from the depot to eight shelters, under a fixed road budget. We grow a virtual slime mould over real streets. It practises with simulated floods, deliberately overgrows, then withdraws every tube that never helped a delivery. We compare it against the 2012 slime-mould method on floods it has never seen.</p>
+  </div>
+  <div class="tiles" id="heroTiles"></div>
+</section>
+
+<section class="block" id="grow">
+  <div class="head"><span class="step">1</span><div><h2>Grow: the mould practises with floods</h2><p>Virtual food flows from the depot to one shelter each round. Tubes that carry flow thicken; idle tubes thin out. In 75% of the 10,000 rounds a practice flood closes nearby roads, so the flow has to find a way around it.</p></div></div>
+  <div class="stage">
+    <div class="mapcard"><div class="map" id="growMap"></div>
+      <div class="maplegend" id="growLegend"></div>
+    </div>
+    <aside class="side">
+      <div class="readout"><span class="label">Growth round</span><span class="big tabular" id="growRound">0</span><span class="sub" id="growState">Every tube starts equal</span></div>
+      <div class="controls">
+        <button class="btn primary" id="growPlay" aria-label="Play growth">&#9654; Play</button>
+        <input type="range" id="growScrub" min="0" max="1000" value="0" aria-label="Growth round">
+        <div class="seg small" id="growSpeed" role="radiogroup" aria-label="Speed"></div>
+      </div>
+      <ol class="notes">
+        <li><b>Thick, bright tubes</b> carried a lot of flow: the mould's favourite roads.</li>
+        <li><b>Blue circle:</b> the practice flood in that round. Roads inside it are closed, so flow detours around it.</li>
+        <li>This is the Tero (2010) tube model, plus the Houbraken (2012) junction rule that encourages bypasses.</li>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<section class="block" id="prune">
+  <div class="head"><span class="step">2</span><div><h2>Overgrow, then prune</h2><p>Real <i>Physarum</i> first spreads widely, then withdraws tubes that bring no food. Our planner does the same with the road budget: it grows 1,800 m past the budget, then cuts every tube that never helped a delivery in the practice floods.</p></div></div>
+  <div class="toolbar">
+    <div class="seg" id="pruneCap" role="radiogroup" aria-label="Road budget"></div>
+    <label class="toggle"><input type="checkbox" id="pruneCompare"> Show the 2012 method's plan</label>
+  </div>
+  <div class="stage">
+    <div class="mapcard"><div class="map" id="pruneMap"></div><div class="maplegend" id="pruneLegend"></div></div>
+    <aside class="side">
+      <div class="steps" id="pruneSteps" role="tablist" aria-label="Prune steps"></div>
+      <div class="meter" id="pruneMeter"></div>
+      <p class="explain" id="pruneText"></p>
+      <div class="controls"><button class="btn" id="prunePrev">&larr; Back</button><button class="btn primary" id="pruneNext">Next step &rarr;</button></div>
+    </aside>
+  </div>
+</section>
+
+<section class="block" id="test">
+  <div class="head"><span class="step">3</span><div><h2>Flood test: one unseen flood, two frozen plans</h2><p>Both plans are now fixed. We apply a flood neither has ever seen. A truck may only drive on roads that were prepared <i>and</i> are not flooded. Pick a flood, then a shelter, to see each truck's route.</p></div></div>
+  <div class="toolbar wrap">
+    <div class="field"><span class="flabel">Road budget</span><div class="seg" id="testCap" role="radiogroup" aria-label="Road budget"></div></div>
+    <div class="field"><span class="flabel">Compare ours with</span><select id="testOpponent" aria-label="Plan to compare with"></select></div>
+    <div class="field"><span class="flabel">Show floods where</span><div class="seg" id="testFilter" role="radiogroup" aria-label="Flood filter"></div></div>
+  </div>
+  <div class="floodbar">
+    <button class="btn icon" id="floodPrev" aria-label="Previous flood">&#9664;</button>
+    <div class="floodname"><b id="floodLabel">Flood</b><span id="floodMeta"></span></div>
+    <button class="btn icon" id="floodNext" aria-label="Next flood">&#9654;</button>
+    <button class="btn ghost" id="testFit">Fit whole map</button>
+    <button class="btn ghost" id="testFocus">Zoom to flood</button>
+  </div>
+  <div class="duo">
+    <div class="mapcard"><div class="panehead" id="leftHead"></div><div class="map tall" id="leftMap"></div></div>
+    <div class="mapcard ours"><div class="panehead" id="rightHead"></div><div class="map tall" id="rightMap"></div></div>
+  </div>
+  <div class="shelters" id="shelterStrip" role="listbox" aria-label="Shelters"></div>
+  <p class="explain wide" id="testText"></p>
+  <div class="maplegend wide" id="testLegend"></div>
+</section>
+
+<section class="block" id="results">
+  <div class="head"><span class="step">4</span><div><h2>Results across every run</h2><p>Each number averages 5 growth seeds &times; 3 independent flood splits. <b>Delivery rate</b> = deliveries the plan made &divide; deliveries that were possible on the full street map under the same flood.</p></div></div>
+  <div class="toolbar"><div class="seg" id="roleSwitch" role="radiogroup" aria-label="Which test floods"></div><span class="hint" id="roleHint"></span></div>
+  <div class="legend" id="resultsLegend"></div>
+  <div class="cities" id="resultsCities"></div>
+  <p class="explain wide honest" id="honest"></p>
+</section>
+
+<footer>
+  <p><b>What is simulated.</b> Real street networks from OpenStreetMap, with a hypothetical depot, eight hypothetical shelters and synthetic circular floods (90–210 m). Plans are chosen using practice floods only and scored on separate floods. No neural networks: it is a simulated organism (Tero 2010; Houbraken et al. 2012) plus exact shortest-route search.</p>
+  <p>The interactive maps show split 1, growth seed 51 and the unseen fresh-test floods. Every route drawn here is recomputed in the page and checked against the saved study results. Road data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0.</p>
+</footer>
+</main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script>/* DATA */</script>
+<script>/* APP */</script>
+</body>
+</html>
