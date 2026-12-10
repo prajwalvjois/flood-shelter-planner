@@ -24,6 +24,19 @@
 
    Across all 90 paired runs (both cities), **`flood-gp` vs `Original dry`** won **65 / 4 / 21** on `final` and **71 / 6 / 13** on `fresh-test`.
 
+## Update · 11 December 2026: results locked + `dry-gp` ablation
+
+- **Locked:** commit `f1628d0`, tag **`v2.0-results-locked`**. `verify_lock()` and both `--check-repeat` runs pass. (Jayanagar Stage 5 result files were re-scored to include `dry-revised` rows like Velachery's; every other number is byte-identical.)
+- **Ablation `dry-gp`** ([experiments/dry_grow_prune.py](experiments/dry_grow_prune.py), [REPORT](experiments/dry-gp-ablation-v1/REPORT.md)): the original dry 2012-style mould + the same overgrow-and-prune step. Run after the lock and changes no locked result.
+
+| Both cities combined (90 pairs) | `final` W / T / L (mean Δ) | `fresh-test` W / T / L (mean Δ) |
+|---|---:|---:|
+| `dry-gp` vs `Original dry` | 63 / 22 / 5 (+8.3) | 65 / 14 / 11 (+6.4) |
+| `flood-gp` vs `Original dry` | 65 / 4 / 21 (+7.9) | 71 / 6 / 13 (+5.8) |
+| `flood-gp` vs `dry-gp` | 21 / 25 / 44 (−0.4) | 39 / 16 / 35 (−0.5) |
+
+- **Meaning:** The win over the 2012 method comes from **overgrow-and-prune, where roads are tested against practice floods**. Practising with floods *while growing* helped a little in Velachery (`flood-gp` vs `dry-gp` +2.0, 32/2/11 on `fresh-test`), hurt a little in Jayanagar (−3.1, 7/14/24), and is a wash overall. `flood-gp` remains the presented final model (chosen before these tests); the honest framing is "flood experience pays off when the mould *prunes*, not while it *grows*."
+
 ## Key framing & constraints
 
 - **No neural-network AI:** The planner is a **biomimetic mathematical simulation** (*Physarum* flow-conductivity feedback) + sparse linear-algebra flow physics + exact Dijkstra shortest-path routing and pruning.

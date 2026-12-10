@@ -1,0 +1,2 @@
+# Keep exact bytes so hashed/locked experiment files never change on checkout
+* -text
