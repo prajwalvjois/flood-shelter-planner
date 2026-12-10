@@ -1,5 +1,7 @@
 # Keeping Flood Shelters Supplied — new chat handover (finalization)
 
+> **Superseded:** start with [README.md](README.md) (project overview) and [CLAUDE.md](CLAUDE.md) (rules for AI assistants). This file is kept as the research handover history.
+
 **5 December 2026. Start in the existing Bio EL workspace (`codex/case-picker`, working tree on top of `705cc23`).** The algorithm research is complete. The new **biomimetic grow-and-prune flood-aware planner (`flood-gp`)** beats the 2012-style `Original dry` baseline across **both Velachery and Jayanagar** on locked `final` floods and on 576 brand-new unseen `fresh-test` floods. The next chat is for **finalizing the project**: final planner choice, HTML viewer / UI update or redesign, and final presentation materials.
 
 ## Where we stand
