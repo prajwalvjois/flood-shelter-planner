@@ -1,8 +1,27 @@
 # Keeping Flood Shelters Supplied
 
-A **biomimetic engineering course project** (RV College of Engineering, Bengaluru). We plan flood-resilient relief routes with a virtual **slime mould** (*Physarum polycephalum*) and improve on the 2012 slime-mould method of Houbraken et al.
+Imagine you need to deliver food, water and medicine to eight shelters after a flood. You can only prepare a limited length of road in advance. Which backup roads would you pick so trucks can still get through when nearby streets close?
 
-**Status, 11 December 2026: complete.** The results are locked, and the demo, paper and final slide deck are finished. Everything is committed on branch `codex/case-picker`; nothing is pushed.
+This RV College of Engineering course project lets you explore that question on real street maps of **Velachery, Chennai**, and **Jayanagar, Bengaluru**. Choose a simulated flood and a shelter, compare two road plans side by side, and watch where each truck can go. The depot and shelters are hypothetical, and the floods are simulated.
+
+## Run the interactive demo
+
+1. On this repository's GitHub page, click **Code → Download ZIP**.
+2. Extract the ZIP. On Windows, right-click it and choose **Extract All**. Open the extracted project folder.
+3. Open the `final` folder and double-click **Flood Shelters Final Demo.html**. If prompted, choose a web browser.
+
+The demo works offline once extracted. A web browser is all you need. If you already have the project files, start at step 3. [Demo file in the repository](final/Flood%20Shelters%20Final%20Demo.html)
+
+## What to try first
+
+1. **See the planner explore.** Pick **Jayanagar** and press **Play** in **Grow**. A blue circle marks a practice flood. Thicker lines show roads the simulated slime mould has given more weight.
+2. **See how the road plan is made.** In **Overgrow, then prune**, choose **11,210 m** and click **Next step**. The planner first tries extra detours so pieces can connect, then removes roads and fits the plan within the road-length limit.
+3. **Test a shelter delivery.** Switch to **Velachery**, then open **Flood test**. Choose **10,500 m**, compare with the **2012 slime mould method**, and select **Ours delivers more**. Use the arrows to reach **Unseen flood 34 of 96** and click **Shelter C**. Both plans face the same closed roads. Our plan has an open detour to the shelter.
+4. **See how the plans did across many floods.** Open **Results** and choose **Unseen fresh-test floods**. The delivery rate measures how often a plan reached a shelter when at least one route existed on the full open street map.
+
+The slime mould idea comes from how the organism strengthens the tubes it uses and withdraws from less useful ones. In the simulation, streets act as tubes. The program uses simulated flow to find promising detours, then checks those detours against practice floods before deciding which roads to keep.
+
+For a plain-language explanation and likely demo questions, open the [student guide](STUDENT_DEMO_GUIDE.md). For the design choices and source code walkthrough, use the [implementation guide](IMPLEMENTATION_GUIDE.md).
 
 ## The project in plain words
 
@@ -24,7 +43,7 @@ The study uses two OpenStreetMap localities: **Velachery** (Chennai) and **Jayan
 | Ours vs the 2012 method, paired runs on fresh-test floods (wins/ties/losses) | **71 / 6 / 13** |
 | Ours vs the 2012 method on the locked `final` floods | **65 / 4 / 21** |
 | Jayanagar at 11,210 m: missed deliveries, 2012 method → ours | **3.5% → 1.8%** (`final`: 2.8% → 1.0%) |
-| Best planner in city-and-budget settings (fresh-test) | **5 of 6** |
+| Highest fresh-test delivery rate across the five displayed planners | **4 of 6** city-and-budget settings |
 | Gain over the conventional greedy planner, Jayanagar (fresh-test) | **+19.3 deliveries per run**, up to +4.9 percentage points |
 | Where a rival edges ahead (fresh-test) | Jayanagar 13,070 m: 2012 method 99.1% vs ours 98.7%. Jayanagar 9,340 m: greedy 93.5% vs ours 92.1% |
 
@@ -47,7 +66,7 @@ The full tables are in [MINI_HANDOVER.md](MINI_HANDOVER.md), [experiments/velach
 | What | Where |
 |---|---|
 | **Final interactive demo** (offline, one file) | [final/Flood Shelters Final Demo.html](final/Flood%20Shelters%20Final%20Demo.html). Guide: [final/README.md](final/README.md) |
-| **Research paper** (LaTeX, IEEE two-column) | [paper/main.tex](paper/main.tex), with the upload zip at `paper/overleaf-upload.zip`. Guide: [paper/README.md](paper/README.md) |
+| **Research paper** | [Read the PDF](output/pdf/Overgrow_and_Prune__Flood_Aware_Physarum.pdf) · [Overleaf upload ZIP](paper/overleaf-upload.zip) · [LaTeX source](paper/main.tex) |
 | **Final slide deck** (16 slides, speaker notes) | [presentation/Keeping Flood Shelters Supplied - Final.pptx](presentation/) |
 | Earlier proposal decks (historical) | `presentation/Keeping Flood Shelters Supplied*.pptx` |
 | Earlier demos (historical, keep unchanged) | `demo/Flood Relief Planner.html` (Sioux Falls), `district/Velachery Flood Study.html` |
