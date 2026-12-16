@@ -8,14 +8,6 @@
 2. Upload `overleaf-upload.zip` from this folder.
 3. Overleaf compiles `main.tex` with pdfLaTeX automatically, and the PDF appears on the right.
 
-## Before you submit, fill in the placeholders
-
-All placeholders are in `main.tex` and are written in square brackets:
-
-- `[Author 1]`, `[Author 2]` and `[Author 3]`, each with `[USN / Roll No.]`. Delete an `\and \authorblock{...}{...}` block if there are fewer authors.
-- `[Department Name]` appears twice: once in the `\authorblock` command near the top, and once in the Acknowledgment.
-- `[Faculty Guide Name]` appears in the Acknowledgment.
-
 ## Files
 
 | File | What it is |

@@ -4,6 +4,8 @@
 \usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{array}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{algorithm}
@@ -16,21 +18,13 @@
 \newcommand{\ours}{\textsc{Overgrow-Prune}}
 \newcommand{\best}[1]{\textbf{#1}}
 
-% ---- Edit author details here -------------------------------------------
-\newcommand{\authorblock}[2]{\IEEEauthorblockN{#1}\IEEEauthorblockA{#2\\
-Department of [Department Name]\\RV College of Engineering\\Bengaluru, India}}
-% -------------------------------------------------------------------------
-
 \begin{document}
 
 \title{Overgrow and Prune: Flood-Aware \textit{Physarum}-Inspired Planning of Relief Routes on Real Street Networks}
 
 \author{
-\authorblock{[Author 1]}{[USN / Roll No.]}
-\and
-\authorblock{[Author 2]}{[USN / Roll No.]}
-\and
-\authorblock{[Author 3]}{[USN / Roll No.]}
+\IEEEauthorblockN{Prajwal V Jois, Shivraj, Tanmay Sharma G, Nesar M Kanchan, and Dr.\ Rajeswari M.}
+\IEEEauthorblockA{Rashtreeya Vidyalaya College of Engineering, Bengaluru, India}
 }
 
 \maketitle
@@ -91,7 +85,8 @@ Table~\ref{tab:mapping} summarises how each biological behaviour maps to a compo
 \caption{How slime-mould behaviour inspires each part of the planner}
 \label{tab:mapping}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}p{0.43\columnwidth}p{0.50\columnwidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.43\columnwidth}
+                  >{\raggedright\arraybackslash}p{0.50\columnwidth}@{}}
 \toprule
 \textbf{\textit{Physarum} behaviour} & \textbf{Planner component} \\
 \midrule
@@ -175,9 +170,9 @@ We first verified the approach on the Sioux Falls benchmark network~\cite{tntp} 
 \subsection{Two Indian localities}
 Street networks were extracted from OpenStreetMap~\cite{osm}, keeping public two-way drivable streets, with a 2$\times$2\,km core for facilities and a 280\,m routing buffer (Fig.~\ref{fig:maps}, Table~\ref{tab:cities}). The depot and eight shelters are hypothetical junctions, placed by a fixed spreading rule before any flood was generated. Budgets are 1.25$\times$, 1.5$\times$ and 1.75$\times$ the base length.
 
-\begin{figure*}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.86\textwidth]{fig_maps.pdf}
+\includegraphics[width=0.80\textwidth]{fig_maps.pdf}
 \caption{Study areas from OpenStreetMap: eligible streets (grey), base shortest routes (dark), depot (square) and shelters A--H.}
 \label{fig:maps}
 \end{figure*}
@@ -193,10 +188,26 @@ Street networks were extracted from OpenStreetMap~\cite{osm}, keeping public two
 Junctions / road links & 522 / 616 & 453 / 600 \\
 Eligible street length & 43,122\,m & 51,761\,m \\
 Base routes & 7,001\,m & 7,471\,m \\
-Budgets (m) & 8,750 / 10,500 / 12,250 & 9,340 / 11,210 / 13,070 \\
+Budgets (m) & \shortstack[r]{8,750 / 10,500 /\\12,250} &
+              \shortstack[r]{9,340 / 11,210 /\\13,070} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+% Queue both illustrations before the page containing their results discussion.
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.90\textwidth]{fig_growth.pdf}
+\caption{Flood-aware growth in Jayanagar (line width $\propto$ tube strength). A dense, undecided mesh condenses into strong corridors; blue circles are practice floods active in that round.}
+\label{fig:growth}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.90\textwidth]{fig_prune.pdf}
+\caption{Overgrow-and-prune in Jayanagar at the 11,210\,m budget. (a) Backup tubes (yellow) added by strength beyond the budget; (b) dead tubes (red, dotted) withdrawn because removing them cost no delivery in any practice flood; (c) final plan after trimming and refilling (bright yellow).}
+\label{fig:prune}
+\end{figure*}
 
 \subsection{Floods and protocol}
 Floods are circles of radius 90, 150 or 210\,m placed in the core; each closes every road it touches. For each city we froze three independent splits, each with 96 practice floods (used for design) and 96 \emph{final} test floods. After the planners were fixed, we generated a further 96 \emph{fresh-test} floods per split (288 per city, 576 in total), disjoint from every earlier flood. Each split was run with five growth seeds (51--55), giving 45 paired runs per city and planner. Full runs are deterministic and reproduce byte for byte. Shortest routes were cross-checked with an independent solver, and all 23,040 outcomes shown in our interactive viewer were re-derived by a separate audit.
@@ -204,29 +215,8 @@ Floods are circles of radius 90, 150 or 210\,m placed in the core; each closes e
 \subsection{Planners compared}
 (i) \textbf{2012 slime mould}: dry growth with junction rule and 2012-style selection~\cite{houbraken2013fault}; (ii) \textbf{Flood-aware v1}; (iii) \textbf{Flood-aware v2}; (iv) \textbf{Conventional greedy}: adds the bypass recovering the most practice deliveries per metre; (v) \textbf{\ours{} (ours)}: 75\% flood-aware growth with overgrow-and-prune selection. All planners share the base, budgets, candidate bypasses and practice floods.
 
-\section{Results}
-
-\subsection{The mould at work}
-Fig.~\ref{fig:growth} shows growth in Jayanagar: the initially uniform mesh condenses into a few strong corridors, including outer routes reinforced while practice floods blocked the centre. Fig.~\ref{fig:prune} shows the selection at the 11,210\,m budget: the mould overgrows through 22 bypasses to 12,987\,m, withdraws 9 dead tubes (1,577\,m) whose removal cost no practice delivery, trims one more (346\,m), refills one short 137\,m bypass and finishes at 11,201\,m.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{fig_growth.pdf}
-\caption{Flood-aware growth in Jayanagar (line width $\propto$ tube strength). A dense, undecided mesh condenses into strong corridors; blue circles are practice floods active in that round.}
-\label{fig:growth}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{fig_prune.pdf}
-\caption{Overgrow-and-prune in Jayanagar at the 11,210\,m budget. (a) Backup tubes (yellow) added by strength beyond the budget; (b) dead tubes (red, dotted) withdrawn because removing them cost no delivery in any practice flood; (c) final plan after trimming and refilling (bright yellow).}
-\label{fig:prune}
-\end{figure*}
-
-\subsection{Delivery rates}
-Table~\ref{tab:results} and Fig.~\ref{fig:rates} report attainable-delivery rates. On the unseen fresh-test floods our planner is the best in five of six city--budget settings. In Jayanagar at 11,210\,m it delivers 98.2\% versus 96.5\% for the 2012 method, \emph{halving} the avoidable misses (3.5\% to 1.8\%; on the final floods, 2.8\% to 1.0\%). In Velachery it leads at every budget.
-
-\begin{table*}[t]
+% Queue the results displays before their discussion so they stay near the text.
+\begin{table*}[!t]
 \centering
 \caption{Attainable-delivery rate (\%), mean of 5 seeds $\times$ 3 splits. Best per column in bold.}
 \label{tab:results}
@@ -247,32 +237,40 @@ Conventional greedy & 92.3 & 95.2 & 95.9 & \best{93.5} & 93.6 & 93.8 & & 92.2 & 
 \end{tabular}
 \end{table*}
 
-\begin{figure*}[t]
+\begin{figure*}[!t]
 \centering
 \includegraphics[width=0.92\textwidth]{fig_rates_fresh-test.pdf}
 \caption{Attainable-delivery rate on 576 unseen fresh-test floods. Our planner (yellow) is highest in five of six settings; the greedy planner plateaus near 93.5\% in Jayanagar because it seldom completes multi-piece detours.}
 \label{fig:rates}
 \end{figure*}
 
-\subsection{Paired comparisons}
-Because every planner faces the same floods with the same seed and split, we compare them pairwise (Fig.~\ref{fig:wtl}). On fresh-test floods our planner beats the 2012 method 43--1--1 (wins--ties--losses) in Velachery and 28--5--12 in Jayanagar, i.e., \textbf{71 wins, 6 ties and 13 losses} overall (two-sided sign test $p<10^{-10}$, treating runs as independent). It also beats both earlier flood-aware variants and the greedy planner in both cities, gaining up to 19.3 deliveries per run on average. The locked final floods tell the same story: 65--4--21 against the 2012 method.
-
-\begin{figure}[t]
+\begin{figure}[!tb]
 \centering
 \includegraphics[width=\columnwidth]{fig_wtl_fresh-test.pdf}
 \caption{Paired runs on fresh-test floods: how often our planner delivered more (green), equal (grey) or fewer (red) shelter--flood cases than each rival, and the mean extra deliveries per run.}
 \label{fig:wtl}
 \end{figure}
 
-\subsection{An unseen flood, up close}
-Fig.~\ref{fig:flood} shows one of the 576 unseen floods in Velachery. A 210\,m flood closes 57 road links between the depot and Shelter~C. None of the 2012 plan's backups leads around the flooded area, so the shelter is cut off even though a 1,754\,m open street route exists. Our plan reaches Shelter~C in 1,795\,m along a western detour formed by its prepared backup roads.
-
-\begin{figure*}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=0.9\textwidth]{fig_flood.pdf}
+\includegraphics[width=0.86\textwidth]{fig_flood.pdf}
 \caption{Velachery, 10,500\,m budget, split~1, seed~51, unseen fresh-test flood 34. Left: the 2012 slime-mould plan misses Shelter~C. Right: our plan's outer detour delivers.}
 \label{fig:flood}
 \end{figure*}
+
+\section{Results}
+
+\subsection{The mould at work}
+Fig.~\ref{fig:growth} shows growth in Jayanagar: the initially uniform mesh condenses into a few strong corridors, including outer routes reinforced while practice floods blocked the centre. Fig.~\ref{fig:prune} shows the selection at the 11,210\,m budget: the mould overgrows through 22 bypasses to 12,987\,m, withdraws 9 dead tubes (1,577\,m) whose removal cost no practice delivery, trims one more (346\,m), refills one short 137\,m bypass and finishes at 11,201\,m.
+
+\subsection{Delivery rates}
+Table~\ref{tab:results} and Fig.~\ref{fig:rates} report attainable-delivery rates. On the unseen fresh-test floods our planner is the best in five of six city--budget settings. In Jayanagar at 11,210\,m it delivers 98.2\% versus 96.5\% for the 2012 method, \emph{halving} the avoidable misses (3.5\% to 1.8\%; on the final floods, 2.8\% to 1.0\%). In Velachery it leads at every budget.
+
+\subsection{Paired comparisons}
+Because every planner faces the same floods with the same seed and split, we compare them pairwise (Fig.~\ref{fig:wtl}). On fresh-test floods our planner beats the 2012 method 43--1--1 (wins--ties--losses) in Velachery and 28--5--12 in Jayanagar, i.e., \textbf{71 wins, 6 ties and 13 losses} overall (two-sided sign test $p<10^{-10}$, treating runs as independent). It also beats both earlier flood-aware variants and the greedy planner in both cities, gaining up to 19.3 deliveries per run on average. The locked final floods tell the same story: 65--4--21 against the 2012 method.
+
+\subsection{An unseen flood, up close}
+Fig.~\ref{fig:flood} shows one of the 576 unseen floods in Velachery. A 210\,m flood closes 57 road links between the depot and Shelter~C. None of the 2012 plan's backups leads around the flooded area, so the shelter is cut off even though a 1,754\,m open street route exists. Our plan reaches Shelter~C in 1,795\,m along a western detour formed by its prepared backup roads.
 
 \section{Discussion}
 
@@ -294,9 +292,13 @@ The few settings where a rival edges ahead are informative. At Jayanagar's large
 \section{Conclusion}
 We showed that two behaviours of \textit{Physarum polycephalum}, adapting to hostile regions and exploring generously before retracting unproductive tubes, can be turned into an effective planner for flood-resilient relief routes on real streets. Our flood-aware overgrow-and-prune planner improves on the 2012 slime-mould method in both Indian localities studied, on floods never used in its design, and outperforms both our earlier flood-aware variants and a conventional greedy planner overall. Slime moulds, it turns out, can learn to plan for floods.
 
+% Flush the display floats before the acknowledgments and bibliography.
+\FloatBarrier
 \section*{Acknowledgment}
-The authors thank [Faculty Guide Name], Department of [Department Name], RV College of Engineering, for guidance throughout the Biomimetics course project, and the OpenStreetMap contributors for the open street data.
+The authors thank the OpenStreetMap contributors for the open street data.
 
+% Keep the References heading and all entries together in the next column.
+\newpage
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 
